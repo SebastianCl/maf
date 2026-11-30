@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAFE</title>
+<style>
+  :root {
+    --fondo: #f6f7f9; --tarjeta: #fff; --texto: #1c1f24; --suave: #5d6470; --borde: #d9dde3;
+    --acento: #1f5fd1; --si: #1d7a3e; --no: #b3261e; --duda: #9a6200; --nada: #5d6470;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #121417; --tarjeta: #1c1f24; --texto: #e8eaed; --suave: #a0a7b2; --borde: #343a42;
+      --acento: #7aa7ff; --si: #5cc47f; --no: #ff8a80; --duda: #f0b44c; --nada: #a0a7b2;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0; font-size: 2rem; letter-spacing: .04em; }
+  .sub { margin: 0 0 24px; color: var(--suave); }
+  section { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  input[type=url], input[type=file] { width: 100%; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: var(--texto); font: inherit; }
+  .o { text-align: center; color: var(--suave); margin: 12px 0; }
+  button { margin-top: 16px; width: 100%; padding: 12px; border: 0; border-radius: 8px; background: var(--acento); color: #fff; font: 600 1rem system-ui, sans-serif; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { button { color: #0b1a33; } }
+  button:disabled { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  #estado { min-height: 1.5em; color: var(--suave); margin: 0 0 16px; }
+  #estado.error { color: var(--no); }
+  .veredicto { display: inline-block; padding: 4px 12px; border: 2px solid currentColor; border-radius: 999px; font-weight: 700; }
+  .Respaldada { color: var(--si); } .Desmentida { color: var(--no); }
+  .En-disputa { color: var(--duda); } .Sin-evidencia-suficiente { color: var(--nada); }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  h3 { font-size: 1rem; margin: 20px 0 8px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { border-top: 1px solid var(--borde); padding: 12px 0; }
+  li a { color: var(--acento); font-weight: 600; word-break: break-word; }
+  .meta { color: var(--suave); font-size: .9rem; }
+  blockquote { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--borde); color: var(--suave); }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--borde); }
+  td:not(:first-child), th:not(:first-child) { text-align: right; white-space: nowrap; }
+  td:first-child { word-break: break-all; }
+</style>
+</head>
+<body>
+<main>
+  <h1>MAFE</h1>
+  <p class="sub">Mejor Asegurar Fuentes de Evidencia — comparte una noticia y buscamos fuentes que la respalden o la desmientan.</p>
+
+  <section>
+    <form id="form">
+      <label for="url">Link de la noticia</label>
+      <input id="url" name="url" type="url" placeholder="https://…" autocomplete="off">
+      <p class="o">o</p>
+      <label for="imagen">Imagen o captura de pantalla</label>
+      <input id="imagen" name="imagen" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+      <button id="boton" type="submit">Verificar</button>
+    </form>
+  </section>
+
+  <p id="estado" role="status" aria-live="polite"></p>
+
+  <section id="resultado" hidden>
+    <h2>Resultado: <span id="veredicto" class="veredicto"></span></h2>
+    <p><strong>Afirmación:</strong> <span id="afirmacion"></span></p>
+    <p id="resumen"></p>
+    <p class="meta" id="consenso"></p>
+    <h3>Fuentes</h3>
+    <ul id="lista"></ul>
+  </section>
+
+  <section>
+    <h2>Ranking de fuentes MAFE</h2>
+    <p class="meta">El puntaje parte de una semilla de verificadores y agencias, y se ajusta con cada verificación según si la fuente coincide con el consenso.</p>
+    <table>
+      <thead><tr><th scope="col">Dominio</th><th scope="col">Puntaje</th><th scope="col">Verificaciones</th></tr></thead>
+      <tbody id="ranking"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const POSTURA = { respalda: "Respalda", contradice: "Contradice", neutral: "Neutral" };
+  const el = (tag, texto) => { const e = document.createElement(tag); if (texto != null) e.textContent = texto; return e; };
+  const pct = (p) => Math.round(p * 100) + "%";
+  const esHttp = (u) => { try { return ["http:", "https:"].includes(new URL(u).protocol); } catch { return false; } };
+
+  function mostrar(r) {
+    const v = $("veredicto");
+    v.textContent = r.veredicto;
+    v.className = "veredicto " + r.veredicto.replaceAll(" ", "-");
+    $("afirmacion").textContent = r.afirmacion;
+    $("resumen").textContent = r.resumen;
+    $("consenso").textContent = "Consenso ponderado por puntaje: " + r.consenso + " (de −1 desmentida a +1 respaldada)";
+    const lista = $("lista");
+    lista.replaceChildren();
+    if (!r.fuentes.length) lista.append(el("li", "No se encontraron fuentes verificables."));
+    for (const f of r.fuentes) {
+      const li = el("li");
+      if (esHttp(f.url)) {
+        const a = el("a", f.dominio);
+        a.href = f.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        li.append(a);
+      } else li.append(el("span", f.dominio));
+      li.append(el("div", (POSTURA[f.postura] || "Neutral") + " · puntaje MAFE " + pct(f.puntaje)));
+      li.lastChild.className = "meta";
+      if (f.cita) li.append(el("blockquote", f.cita));
+      lista.append(li);
+    }
+    $("resultado").hidden = false;
+  }
+
+  async function cargarRanking() {
+    try {
+      const filas = await (await fetch("/api/fuentes")).json();
+      $("ranking").replaceChildren(...filas.map((f) => {
+        const tr = el("tr");
+        tr.append(el("td", f.dominio), el("td", pct(f.puntaje)), el("td", String(f.apariciones)));
+        return tr;
+      }));
+    } catch { /* el ranking es informativo; si falla no bloquea la verificación */ }
+  }
+
+  $("form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const datos = new FormData();
+    const url = $("url").value.trim();
+    const archivo = $("imagen").files[0];
+    if (url) datos.append("url", url);
+    else if (archivo) datos.append("imagen", archivo);
+    else { $("estado").className = "error"; $("estado").textContent = "Comparte un link o una imagen de la noticia."; return; }
+
+    $("boton").disabled = true;
+    $("estado").className = "";
+    $("estado").textContent = "Buscando fuentes… puede tardar hasta un minuto.";
+    try {
+      const resp = await fetch("/api/verificar", { method: "POST", body: datos });
+      const r = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(typeof r.detail === "string" ? r.detail : "Error al verificar.");
+      $("estado").textContent = "";
+      mostrar(r);
+      cargarRanking();
+    } catch (e) {
+      $("estado").className = "error";
+      $("estado").textContent = e.message;
+    } finally {
+      $("boton").disabled = false;
+    }
+  });
+
+  cargarRanking();
+</script>
+</body>
+</html>
