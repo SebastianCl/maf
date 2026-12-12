@@ -73,6 +73,21 @@ def test_sin_evidencia_y_un_voto_por_dominio(conn):
     assert fuentes.evaluar(conn, fs)[0] == "Sin evidencia suficiente"
 
 
+def test_subdominio_hereda_del_padre_y_activa_aprendizaje(conn):
+    assert fuentes.puntaje(conn, "tramitacion.senado.cl") == 0.8
+    assert fuentes.puntaje(conn, "senado.cl.falso.com") == 0.5  # el sufijo manda, no el prefijo
+    assert fuentes.puntaje(conn, "cl") == 0.5
+    fs = [
+        {"url": "https://www.mintrab.gob.cl/nota", "postura": "respalda"},
+        {"url": "https://cooperativa.cl/b", "postura": "respalda"},
+    ]
+    assert fuentes.evaluar(conn, fs)[0] == "Respaldada"
+    assert fila(conn, "cooperativa.cl")[1:] == (1, 1)
+    # el subdominio nace con el prior heredado (0.8), no con 0.5
+    assert fila(conn, "mintrab.gob.cl")[0] == pytest.approx((1 + 5 * 0.8) / 6)
+    assert fila(conn, "gob.cl")[1] == 0  # el padre no cambia
+
+
 def test_interpretar_descarta_inventadas_y_propias():
     texto = json.dumps({
         "afirmacion": "X ocurrió",

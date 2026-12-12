@@ -3,12 +3,15 @@ import base64
 import json
 import os
 import re
+import ssl
 
 import httpx
 
 from fuentes import dominio
 
 URL_API = "https://api.perplexity.ai/v1/agent"
+# Certificados del sistema operativo (no los de certifi): así funciona detrás de proxies corporativos con inspección TLS.
+TLS = ssl.create_default_context()
 ESFUERZO = "low"  # presets: fast, low, medium, high, xhigh (más alto = mejor búsqueda y más caro)
 
 INSTRUCCIONES = """Eres MAFE, un verificador de noticias enfocado en Latinoamérica.
@@ -73,7 +76,7 @@ def verificar(url=None, imagen=None, mime=None):
         "response_format": {"type": "json_schema", "json_schema": {"name": "verificacion", "schema": ESQUEMA}},
     }
     try:
-        r = httpx.post(URL_API, json=cuerpo, headers={"Authorization": f"Bearer {clave}"}, timeout=180)
+        r = httpx.post(URL_API, json=cuerpo, headers={"Authorization": f"Bearer {clave}"}, timeout=180, verify=TLS)
         r.raise_for_status()
         return interpretar(r.json(), url)
     except httpx.HTTPStatusError as e:
