@@ -13,4 +13,25 @@ Abre http://127.0.0.1:8000. Tests: `.venv\Scripts\python -m pytest`.
 
 - `fuentes.py`: semilla, consenso ponderado y aprendizaje de puntajes (SQLite `maf.db`).
 - `verificador.py`: llamada a Perplexity; descarta fuentes que no vinieron de la búsqueda real.
-- MVP local: sin login ni límite de uso. Cada verificación cuesta dinero; agrega un límite por IP antes de publicarlo.
+
+MAF guarda el resultado de cada enlace durante una hora. Si vuelves a verificar la
+misma URL en ese plazo, reutiliza el veredicto y las fuentes consultadas. La caché
+se guarda en SQLite con Uvicorn y en D1 con Cloudflare Workers.
+
+## Desarrollo en Cloudflare Workers
+
+Para probar el Worker localmente, usa Node.js y `uv`. El entorno usa D1 para persistir
+los puntajes. La primera migración carga la semilla en D1. La instalación local con
+Uvicorn sigue usando `maf.db`.
+
+```powershell
+uvx --from workers-py==1.17.10 pywrangler d1 migrations apply FUENTES --local
+uvx --from workers-py==1.17.10 pywrangler dev
+```
+
+Abre http://127.0.0.1:8787. Para hacer verificaciones reales desde el Worker local,
+guarda `PERPLEXITY_API_KEY` en `.dev.vars`. En Cloudflare, configúrala como secreto del Worker.
+
+El Worker admite aproximadamente cinco verificaciones por IP cada 60 segundos en
+cada ubicación de Cloudflare. Ajusta `simple.limit` y `simple.period` en `wrangler.toml`.
+Una solicitud rechazada recibe `429` antes de contactar a Perplexity.

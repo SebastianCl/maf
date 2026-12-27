@@ -1,13 +1,20 @@
 """Puntaje propio de MAF: confiabilidad por dominio, guardada en SQLite."""
-import sqlite3
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from publicsuffixlist import PublicSuffixList
+
+import cache_verificaciones
 
 DB = Path(__file__).parent / "maf.db"
 PRIOR_DESCONOCIDO = 0.5
 K = 5  # peso de la semilla en el suavizado: con pocos datos el puntaje no se aleja del prior
 CONFIABLE = 0.75  # solo se aprende si al menos una fuente supera este puntaje
 SIGNO = {"respalda": 1, "contradice": -1}
+SUFIJOS_PUBLICOS = PublicSuffixList()
+
+# Estos espacios restringidos comparten la confianza institucional de la semilla.
+SUFIJOS_OFICIALES = {"gob.cl", "gob.mx", "gob.ar", "gov.co", "gob.pe"}
 
 # Fact-checkers de la red LatamChequea / IFCN y agencias internacionales.
 SEMILLA = {
@@ -41,10 +48,18 @@ SEMILLA = {
 
 def dominio(url):
     host = (urlsplit(url).hostname or "").lower()
-    return host.removeprefix("www.")
+    if host.startswith("www."):
+        padre = host[4:]
+        nombre_padre = padre.removesuffix(".")
+        # En www.ck o www.github.io, «www» identifica al propio registrante.
+        if nombre_padre in SUFIJOS_OFICIALES or SUFIJOS_PUBLICOS.privatesuffix(nombre_padre):
+            return padre
+    return host
 
 
 def conectar(ruta=None):
+    import sqlite3
+
     conn = sqlite3.connect(ruta or DB)
     with conn:
         conn.execute(
@@ -59,27 +74,50 @@ def conectar(ruta=None):
     return conn
 
 
+def candidatos(dom):
+    """Devuelve el dominio y los padres que pueden transmitir su puntaje."""
+    nombre = dom.removesuffix(".")
+    partes = nombre.split(".")
+    if len(partes) < 2 or not all(partes):
+        return []
+
+    sufijo = SUFIJOS_PUBLICOS.publicsuffix(nombre) or nombre
+    cantidad = len(partes) - len(sufijo.split("."))
+    if sufijo in SUFIJOS_OFICIALES:
+        cantidad += 1
+
+    # Una fila del sufijo público conserva su puntaje en búsquedas exactas.
+    punto_final = dom[len(nombre):]
+    return [".".join(partes[i:]) + punto_final for i in range(max(1, cantidad))]
+
+
 def puntaje(conn, dom):
-    """Puntaje del dominio o, si no existe, del dominio padre más cercano (a.senado.cl → senado.cl)."""
-    partes = dom.split(".")
-    # shortcut: no conoce sufijos públicos de 2 niveles (co.uk); un seed "com.ar" afectaría a todos.
-    candidatos = [".".join(partes[i:]) for i in range(len(partes) - 1)]
-    if not candidatos:
+    """Puntaje del dominio o del padre más cercano (a.senado.cl → senado.cl)."""
+    dominios = candidatos(dom)
+    if not dominios:
         return PRIOR_DESCONOCIDO
     fila = conn.execute(
-        f"SELECT puntaje FROM fuentes WHERE dominio IN ({','.join('?' * len(candidatos))})"
+        f"SELECT puntaje FROM fuentes WHERE dominio IN ({','.join('?' * len(dominios))})"
         " ORDER BY length(dominio) DESC LIMIT 1",
-        candidatos,
+        dominios,
     ).fetchone()
     return fila[0] if fila else PRIOR_DESCONOCIDO
 
 
 def evaluar(conn, fuentes):
     """Agrega dominio y puntaje a cada fuente, decide el veredicto y aprende. Devuelve (veredicto, consenso)."""
+    veredicto, consenso, votos = decidir(fuentes, lambda dom: puntaje(conn, dom))
+    if votos:
+        aprender(conn, votos, 1 if consenso > 0 else -1)
+    return veredicto, consenso
+
+
+def decidir(fuentes, obtener_puntaje):
+    """Calcula el veredicto y devuelve los votos de los que corresponde aprender."""
     votos, vistos = [], set()
     for f in fuentes:
         f["dominio"] = dominio(f["url"])
-        f["puntaje"] = round(puntaje(conn, f["dominio"]), 2)
+        f["puntaje"] = round(obtener_puntaje(f["dominio"]), 2)
         # un voto por dominio: un medio con muchas notas no domina el consenso
         if f["dominio"] and f.get("postura") in SIGNO and f["dominio"] not in vistos:
             vistos.add(f["dominio"])
@@ -87,38 +125,60 @@ def evaluar(conn, fuentes):
 
     peso = sum(f["puntaje"] for f in votos)
     if peso < 1:
-        return "Sin evidencia suficiente", 0.0
+        return "Sin evidencia suficiente", 0.0, []
     s = sum(f["puntaje"] * SIGNO[f["postura"]] for f in votos) / peso
     veredicto = "Respaldada" if s >= 0.5 else "Desmentida" if s <= -0.5 else "En disputa"
 
-    if veredicto != "En disputa" and any(f["puntaje"] >= CONFIABLE for f in votos):
-        aprender(conn, votos, 1 if s > 0 else -1)
-    return veredicto, round(s, 2)
+    if veredicto == "En disputa" or not any(f["puntaje"] >= CONFIABLE for f in votos):
+        votos = []
+    return veredicto, round(s, 2), votos
 
 
 def aprender(conn, votos, signo):
     with conn:
-        for f in votos:
-            acierto = int(SIGNO[f["postura"]] == signo)
-            # un dominio nuevo parte con el puntaje heredado (del padre o 0.5)
-            conn.execute(
-                "INSERT OR IGNORE INTO fuentes (dominio, prior, puntaje) VALUES (?, ?, ?)",
-                (f["dominio"], f["puntaje"], f["puntaje"]),
-            )
-            # En UPDATE, SQLite evalúa todas las expresiones con los valores previos de la fila.
-            conn.execute(
-                "UPDATE fuentes SET apariciones = apariciones + 1, aciertos = aciertos + ?,"
-                " puntaje = (aciertos + ? + ? * prior) / (apariciones + 1 + ?) WHERE dominio = ?",
-                (acierto, acierto, K, K, f["dominio"]),
-            )
+        for sql, parametros in cambios_aprendizaje(votos, signo):
+            conn.execute(sql, parametros)
+
+
+def cambios_resultado(resultado, obtener_puntaje, reserva=None):
+    """Completa la respuesta y prepara sus escrituras para una sola transacción."""
+    veredicto, consenso, votos = decidir(resultado["fuentes"], obtener_puntaje)
+    resultado.update(veredicto=veredicto, consenso=consenso)
+    yield from cambios_aprendizaje(votos, 1 if consenso > 0 else -1, reserva)
+    if reserva is not None:
+        yield from cache_verificaciones.publicar(reserva, resultado)
+
+
+def cambios_aprendizaje(votos, signo, reserva=None):
+    # Una solicitud que perdió su reserva tampoco puede volver a actualizar los puntajes.
+    condicion = "1" if reserva is None else cache_verificaciones.RESERVA_ACTIVA
+    parametros_reserva = () if reserva is None else (reserva.clave, reserva.token)
+    for f in votos:
+        acierto = int(SIGNO[f["postura"]] == signo)
+        # Un dominio nuevo parte con el puntaje heredado (del padre o 0.5).
+        yield (
+            f"INSERT OR IGNORE INTO fuentes (dominio, prior, puntaje) SELECT ?, ?, ? WHERE {condicion}",
+            (f["dominio"], f["puntaje"], f["puntaje"], *parametros_reserva),
+        )
+        # SQLite evalúa las expresiones del UPDATE con los valores previos de la fila.
+        yield (
+            "UPDATE fuentes SET apariciones = apariciones + 1, aciertos = aciertos + ?,"
+            f" puntaje = (aciertos + ? + ? * prior) / (apariciones + 1 + ?) WHERE dominio = ? AND {condicion}",
+            (acierto, acierto, K, K, f["dominio"], *parametros_reserva),
+        )
+
+
+CONSULTA_RANKING = (
+    "SELECT dominio, puntaje, apariciones, aciertos FROM fuentes"
+    " ORDER BY puntaje DESC, apariciones DESC LIMIT ?"
+)
 
 
 def ranking(conn, limite=50):
-    filas = conn.execute(
-        "SELECT dominio, puntaje, apariciones, aciertos FROM fuentes"
-        " ORDER BY puntaje DESC, apariciones DESC LIMIT ?",
-        (limite,),
-    ).fetchall()
+    return formatear_ranking(conn.execute(CONSULTA_RANKING, (limite,)))
+
+
+def formatear_ranking(filas):
     return [
         {"dominio": d, "puntaje": round(p, 2), "apariciones": a, "aciertos": c}
         for d, p, a, c in filas

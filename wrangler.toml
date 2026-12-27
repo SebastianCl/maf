@@ -1,0 +1,28 @@
+name = "maf"
+main = ".wrangler/codigo/worker.py"
+compatibility_date = "2026-12-21"
+compatibility_flags = ["python_workers"]
+
+[build]
+command = "node preparar-worker.mjs"
+watch_dir = ["app.py", "cache_verificaciones.py", "fuentes.py", "nube.py", "verificador.py", "worker.py"]
+
+[assets]
+directory = "./static"
+run_worker_first = ["/api/*"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[[d1_databases]]
+binding = "FUENTES"
+database_name = "maf-fuentes"
+migrations_dir = "migraciones"
+
+[[ratelimits]]
+name = "LIMITE_VERIFICACIONES"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }

@@ -1,9 +1,12 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
 
 import app as maf
+import cache_verificaciones
 import fuentes
 import verificador
 
@@ -28,6 +31,12 @@ def test_identidad_maf():
 def test_dominio_normaliza():
     assert fuentes.dominio("https://www.Chequeado.com/nota?x=1") == "chequeado.com"
     assert fuentes.dominio("no es url") == ""
+
+
+def test_dominio_conserva_www_si_es_el_registrante():
+    assert fuentes.dominio("https://www.ck/nota") == "www.ck"
+    assert fuentes.dominio("https://www.github.io/nota") == "www.github.io"
+    assert fuentes.dominio("https://www.medio.co.uk/nota") == "medio.co.uk"
 
 
 def test_respaldada_aprende_con_suavizado(conn):
@@ -93,6 +102,24 @@ def test_subdominio_hereda_del_padre_y_activa_aprendizaje(conn):
     assert fila(conn, "gob.cl")[1] == 0  # el padre no cambia
 
 
+@pytest.mark.parametrize("sufijo", ["co.uk", "com.ar", "k12.ma.us", "github.io", "sitio.ck"])
+def test_herencia_se_detiene_en_el_registrante(conn, sufijo):
+    medio = f"medio.{sufijo}"
+    conn.executemany(
+        "INSERT INTO fuentes (dominio, prior, puntaje) VALUES (?, ?, ?)",
+        [(sufijo, 0.95, 0.95), (medio, 0.7, 0.7)],
+    )
+
+    assert fuentes.puntaje(conn, sufijo) == 0.95
+    assert fuentes.puntaje(conn, f"prensa.{medio}") == 0.7
+    assert fuentes.puntaje(conn, f"prensa.otro.{sufijo}") == fuentes.PRIOR_DESCONOCIDO
+
+
+def test_herencia_en_espacios_oficiales_de_la_semilla(conn):
+    for sufijo in ("gob.cl", "gob.mx", "gob.ar", "gov.co", "gob.pe"):
+        assert fuentes.puntaje(conn, f"prensa.organismo.{sufijo}") == fuentes.SEMILLA[sufijo]
+
+
 def test_interpretar_descarta_inventadas_y_propias():
     texto = json.dumps({
         "afirmacion": "X ocurrió",
@@ -142,13 +169,125 @@ def test_verificar_ok(conn, monkeypatch):
     assert r.json()["veredicto"] == "Sin evidencia suficiente"  # una sola fuente (0.9) no alcanza peso 1
 
 
-def test_error_de_perplexity_es_generico(monkeypatch):
+def test_error_de_perplexity_es_generico(conn, monkeypatch):
     def falla(**_):
         raise verificador.ErrorVerificacion("detalle interno")
 
     monkeypatch.setattr(verificador, "verificar", falla)
     r = cliente.post("/api/verificar", data={"url": "https://noticia.cl/a"})
     assert r.status_code == 502 and "detalle interno" not in r.text
+
+
+def test_cache_reutiliza_veredicto_sin_repetir_aprendizaje(conn, monkeypatch):
+    llamadas = []
+
+    def consultar(url):
+        llamadas.append(url)
+        return {
+            "afirmacion": "A", "resumen": "B", "fuentes": [
+                {"url": "https://chequeado.com/a", "postura": "respalda"},
+                {"url": "https://medio-nuevo.cl/a", "postura": "respalda"},
+            ],
+        }
+
+    monkeypatch.setattr(verificador, "verificar", consultar)
+    enlace = "https://noticia.cl/a?edicion=1"
+    primero = cliente.post("/api/verificar", data={"url": enlace})
+    repetido = cliente.post("/api/verificar", data={"url": f" {enlace} "})
+
+    assert primero.status_code == repetido.status_code == 200
+    assert primero.json() == repetido.json()
+    assert llamadas == [enlace]
+    assert fila(conn, "medio-nuevo.cl")[1:] == (1, 1)
+
+    otra_edicion = "https://noticia.cl/a?edicion=2"
+    assert cliente.post("/api/verificar", data={"url": otra_edicion}).status_code == 200
+    assert llamadas == [enlace, otra_edicion]
+
+
+def test_cache_admite_reintentos_y_expira(conn, monkeypatch):
+    llamadas = []
+
+    def consultar(url):
+        llamadas.append(url)
+        if len(llamadas) == 1:
+            raise verificador.ErrorVerificacion("Fallo transitorio")
+        return {"afirmacion": "A", "resumen": str(len(llamadas)), "fuentes": []}
+
+    monkeypatch.setattr(verificador, "verificar", consultar)
+    enlace = {"url": "https://noticia.cl/a"}
+    assert cliente.post("/api/verificar", data=enlace).status_code == 502
+    assert cliente.post("/api/verificar", data=enlace).json()["resumen"] == "2"
+    assert cliente.post("/api/verificar", data=enlace).json()["resumen"] == "2"
+    with conn:
+        conn.execute("UPDATE cache_verificaciones SET vence = 0")
+    assert cliente.post("/api/verificar", data=enlace).json()["resumen"] == "3"
+    assert len(llamadas) == 3
+
+
+def test_cache_coordina_solicitudes_simultaneas(conn, monkeypatch):
+    primera_en_curso = Event()
+    segunda_en_espera = Event()
+    completar = Event()
+    llamadas = []
+    consultar_cache = maf.consultar_cache
+
+    async def observar(entorno, consulta, *parametros):
+        filas = await consultar_cache(entorno, consulta, *parametros)
+        if consulta == cache_verificaciones.BUSCAR and filas == [("",)]:
+            segunda_en_espera.set()
+        return filas
+
+    def consultar(url):
+        llamadas.append(url)
+        primera_en_curso.set()
+        assert completar.wait(5)
+        return {"afirmacion": "A", "resumen": "B", "fuentes": []}
+
+    monkeypatch.setattr(maf, "consultar_cache", observar)
+    monkeypatch.setattr(verificador, "verificar", consultar)
+    enlace = {"url": "https://noticia.cl/simultanea"}
+    with ThreadPoolExecutor(max_workers=2) as solicitudes:
+        primera = solicitudes.submit(cliente.post, "/api/verificar", data=enlace)
+        try:
+            assert primera_en_curso.wait(5)
+            segunda = solicitudes.submit(cliente.post, "/api/verificar", data=enlace)
+            assert segunda_en_espera.wait(5)
+        finally:
+            completar.set()
+        respuestas = [primera.result(timeout=5), segunda.result(timeout=5)]
+
+    assert [r.status_code for r in respuestas] == [200, 200]
+    assert respuestas[0].json() == respuestas[1].json()
+    assert llamadas == [enlace["url"]]
+
+
+def test_cache_revierte_aprendizaje_si_no_puede_guardar_el_resultado(conn, monkeypatch):
+    def consultar(url):
+        return {
+            "afirmacion": "A", "resumen": "B", "fuentes": [
+                {"url": "https://chequeado.com/a", "postura": "respalda"},
+                {"url": "https://medio-nuevo.cl/a", "postura": "respalda"},
+            ],
+        }
+
+    monkeypatch.setattr(verificador, "verificar", consultar)
+    conn.executescript(cache_verificaciones.esquema_local())
+    conn.execute("""
+        CREATE TRIGGER bloquear_cache BEFORE UPDATE OF respuesta ON cache_verificaciones
+        WHEN NEW.respuesta IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Fallo de almacenamiento'); END
+    """)
+
+    enlace = {"url": "https://noticia.cl/a"}
+    with TestClient(maf.app, raise_server_exceptions=False) as peticiones:
+        assert peticiones.post("/api/verificar", data=enlace).status_code == 500
+    assert fila(conn, "medio-nuevo.cl") is None
+    assert fila(conn, "chequeado.com")[1:] == (0, 0)
+    assert conn.execute("SELECT COUNT(*) FROM cache_verificaciones").fetchone() == (0,)
+
+    conn.execute("DROP TRIGGER bloquear_cache")
+    assert cliente.post("/api/verificar", data=enlace).status_code == 200
+    assert fila(conn, "medio-nuevo.cl")[1:] == (1, 1)
 
 
 def test_sin_api_key(monkeypatch):

@@ -1,0 +1,12 @@
+[project]
+name = "maf"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.165.0",
+    "publicsuffixlist==1.1.2.20261224",
+    "python-multipart==0.0.34",
+]
+
+[dependency-groups]
+dev = ["workers-py==1.17.10"]

@@ -3,15 +3,10 @@ import base64
 import json
 import os
 import re
-import ssl
-
-import httpx
 
 from fuentes import dominio
 
 URL_API = "https://api.perplexity.ai/v1/agent"
-# Certificados del sistema operativo (no los de certifi): así funciona detrás de proxies corporativos con inspección TLS.
-TLS = ssl.create_default_context()
 ESFUERZO = "low"  # presets: fast, low, medium, high, xhigh (más alto = mejor búsqueda y más caro)
 
 INSTRUCCIONES = """Eres MAF, un verificador de noticias enfocado en Latinoamérica.
@@ -52,10 +47,29 @@ class ErrorVerificacion(Exception):
 
 
 def verificar(url=None, imagen=None, mime=None):
+    import ssl
+
+    import httpx
+
     clave = os.environ.get("PERPLEXITY_API_KEY")
     if not clave:
         raise ErrorVerificacion("Falta PERPLEXITY_API_KEY en .env")
 
+    try:
+        # Usa los certificados del SO para funcionar detrás de proxies con inspección TLS.
+        r = httpx.post(
+            URL_API, json=solicitud(url, imagen, mime), headers={"Authorization": f"Bearer {clave}"},
+            timeout=180, verify=ssl.create_default_context(),
+        )
+        r.raise_for_status()
+        return interpretar(r.json(), url)
+    except httpx.HTTPStatusError as e:
+        raise ErrorVerificacion(f"Perplexity respondió {e.response.status_code}: {e.response.text[:500]}") from e
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+        raise ErrorVerificacion(f"Respuesta inválida de Perplexity: {e!r}") from e
+
+
+def solicitud(url=None, imagen=None, mime=None):
     if url:
         contenido = f"Verifica esta noticia: {url}"
         herramientas = [{"type": "web_search"}, {"type": "fetch_url"}]  # Perplexity lee el link, no nuestro servidor
@@ -67,7 +81,7 @@ def verificar(url=None, imagen=None, mime=None):
         ]
         herramientas = [{"type": "web_search"}]
 
-    cuerpo = {
+    return {
         "effort": ESFUERZO,
         "instructions": INSTRUCCIONES,
         "input": [{"type": "message", "role": "user", "content": contenido}],
@@ -75,14 +89,6 @@ def verificar(url=None, imagen=None, mime=None):
         "language_preference": "es",
         "response_format": {"type": "json_schema", "json_schema": {"name": "verificacion", "schema": ESQUEMA}},
     }
-    try:
-        r = httpx.post(URL_API, json=cuerpo, headers={"Authorization": f"Bearer {clave}"}, timeout=180, verify=TLS)
-        r.raise_for_status()
-        return interpretar(r.json(), url)
-    except httpx.HTTPStatusError as e:
-        raise ErrorVerificacion(f"Perplexity respondió {e.response.status_code}: {e.response.text[:500]}") from e
-    except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
-        raise ErrorVerificacion(f"Respuesta inválida de Perplexity: {e!r}") from e
 
 
 def interpretar(respuesta, url_noticia=None):

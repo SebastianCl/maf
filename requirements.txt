@@ -4,3 +4,4 @@ python-multipart==0.0.34
 python-dotenv==1.2.4
 pytest==9.2.0
 httpx==0.29.0
+publicsuffixlist==1.1.2.20261224

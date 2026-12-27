@@ -1,16 +1,26 @@
 """MAF — Mejor Asegurar Fuentes."""
 import logging
+from contextlib import closing
+from functools import partial
+from ipaddress import ip_address
 from pathlib import Path
+from sys import platform
 from urllib.parse import urlsplit
 
-from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
+import cache_verificaciones
 import fuentes
+import nube
 import verificador
 
-load_dotenv()
+if platform != "emscripten":
+    from dotenv import load_dotenv
+
+    load_dotenv()
+
 app = FastAPI(title="MAF")
 log = logging.getLogger("maf")
 
@@ -26,12 +36,12 @@ def tipo_imagen(datos):
 
 
 @app.get("/")
-def inicio():
+async def inicio():
     return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 @app.post("/api/verificar")
-def verificar(url: str = Form(""), imagen: UploadFile | None = File(None)):
+async def verificar(peticion: Request, url: str = Form(""), imagen: UploadFile | None = File(None)):
     url = url.strip()
     if url:
         partes = urlsplit(url)
@@ -39,7 +49,7 @@ def verificar(url: str = Form(""), imagen: UploadFile | None = File(None)):
             raise HTTPException(400, "Ingresa un link que empiece con http:// o https://")
         args = {"url": url}
     elif imagen and imagen.filename:
-        datos = imagen.file.read(MAX_IMAGEN + 1)
+        datos = await imagen.read(MAX_IMAGEN + 1)
         if len(datos) > MAX_IMAGEN:
             raise HTTPException(413, "La imagen supera los 10 MB.")
         mime = tipo_imagen(datos)
@@ -49,22 +59,81 @@ def verificar(url: str = Form(""), imagen: UploadFile | None = File(None)):
     else:
         raise HTTPException(400, "Comparte un link o una imagen de la noticia.")
 
+    entorno = peticion.scope.get("env")
+    if entorno is not None:
+        await comprobar_cupo(entorno, peticion)
+
+    reserva = None
+    ejecutar = partial(consultar_cache, entorno)
+    if url:
+        guardado, reserva = await cache_verificaciones.buscar_o_reservar(ejecutar, url)
+        if guardado is not None:
+            return guardado
+        if reserva is None:
+            raise HTTPException(409, "Ya se está verificando este enlace. Intenta de nuevo en unos momentos.")
+
     try:
-        resultado = verificador.verificar(**args)
+        return await consultar_y_completar(entorno, args, reserva)
+    except Exception:
+        if reserva is not None:
+            try:
+                await ejecutar(cache_verificaciones.LIBERAR, reserva.clave, reserva.token)
+            except Exception:
+                log.exception("No se pudo liberar la reserva de la verificación")
+        raise
+
+
+async def consultar_cache(entorno, consulta, *parametros):
+    if entorno is None:
+        return await run_in_threadpool(cache_verificaciones.ejecutar_local, fuentes.DB, consulta, parametros)
+    return await entorno.FUENTES.prepare(consulta).bind(*parametros).raw()
+
+
+async def consultar_y_completar(entorno, args, reserva):
+    try:
+        if entorno is None:
+            resultado = await run_in_threadpool(verificador.verificar, **args)
+        else:
+            resultado = await nube.verificar(getattr(entorno, "PERPLEXITY_API_KEY", None), **args)
     except verificador.ErrorVerificacion as e:
         log.error("Falló la verificación: %s", e)
         raise HTTPException(502, "No pudimos verificar la noticia en este momento. Intenta de nuevo.")
 
-    conn = fuentes.conectar()
-    try:
-        resultado["veredicto"], resultado["consenso"] = fuentes.evaluar(conn, resultado["fuentes"])
-    finally:
-        conn.close()
+    if entorno is None:
+        await run_in_threadpool(completar_local, resultado, reserva)
+    else:
+        await nube.completar(entorno.FUENTES, resultado, reserva)
     return resultado
 
 
+async def comprobar_cupo(entorno, peticion):
+    try:
+        # El Worker recibe esta cabecera de Cloudflare. El servidor local no la usa.
+        ip = str(ip_address(peticion.headers.get("CF-Connecting-IP", "")))
+        admitida = await nube.admite(entorno.LIMITE_VERIFICACIONES, ip)
+    except Exception:
+        log.exception("No se pudo comprobar el límite de verificaciones")
+        raise HTTPException(503, "No pudimos comprobar el cupo de verificaciones. Intenta de nuevo.")
+
+    if not admitida:
+        raise HTTPException(429, "Alcanzaste el límite de verificaciones. Espera un momento e intenta de nuevo.")
+
+
+def completar_local(resultado, reserva):
+    with closing(fuentes.conectar()) as conn, conn:
+        for consulta, parametros in fuentes.cambios_resultado(resultado, lambda dom: fuentes.puntaje(conn, dom), reserva):
+            conn.execute(consulta, parametros)
+
+
 @app.get("/api/fuentes")
-def ranking():
+async def ranking(peticion: Request):
+    entorno = peticion.scope.get("env")
+    if entorno is not None:
+        return await nube.ranking(entorno.FUENTES)
+    return await run_in_threadpool(ranking_local)
+
+
+def ranking_local():
     conn = fuentes.conectar()
     try:
         return fuentes.ranking(conn)
