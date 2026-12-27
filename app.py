@@ -91,19 +91,40 @@ async def consultar_cache(entorno, consulta, *parametros):
 
 async def consultar_y_completar(entorno, args, reserva):
     try:
-        if entorno is None:
-            resultado = await run_in_threadpool(verificador.verificar, **args)
-        else:
-            resultado = await nube.verificar(getattr(entorno, "PERPLEXITY_API_KEY", None), **args)
+        resultado = await consultar_proveedor(entorno, **args)
     except verificador.ErrorVerificacion as e:
         log.error("Falló la verificación: %s", e)
         raise HTTPException(502, "No pudimos verificar la noticia en este momento. Intenta de nuevo.")
 
-    if entorno is None:
-        await run_in_threadpool(completar_local, resultado, reserva)
-    else:
-        await nube.completar(entorno.FUENTES, resultado, reserva)
+    votos = await calificar_resultado(entorno, resultado)
+    if resultado["veredicto"] == fuentes.SIN_EVIDENCIA:
+        try:
+            ampliado = await consultar_proveedor(entorno, **args, esfuerzo="medium")
+        except verificador.ErrorVerificacion as e:
+            log.warning("Falló el segundo intento de verificación: %s", e)
+        else:
+            resultado = ampliado
+            votos = await calificar_resultado(entorno, resultado)
+
+    cambios = list(fuentes.cambios_resultado(resultado, votos, reserva))
+    if cambios:
+        if entorno is None:
+            await run_in_threadpool(guardar_resultado_local, cambios)
+        else:
+            await nube.guardar_resultado(entorno.FUENTES, cambios)
     return resultado
+
+
+async def consultar_proveedor(entorno, **args):
+    if entorno is None:
+        return await run_in_threadpool(verificador.verificar, **args)
+    return await nube.verificar(getattr(entorno, "PERPLEXITY_API_KEY", None), **args)
+
+
+async def calificar_resultado(entorno, resultado):
+    if entorno is None:
+        return await run_in_threadpool(calificar_local, resultado)
+    return await nube.calificar(entorno.FUENTES, resultado)
 
 
 async def comprobar_cupo(entorno, peticion):
@@ -119,9 +140,14 @@ async def comprobar_cupo(entorno, peticion):
         raise HTTPException(429, "Alcanzaste el límite de verificaciones. Espera un momento e intenta de nuevo.")
 
 
-def completar_local(resultado, reserva):
+def calificar_local(resultado):
+    with closing(fuentes.conectar()) as conn:
+        return fuentes.calificar(resultado, lambda dom: fuentes.puntaje(conn, dom))
+
+
+def guardar_resultado_local(cambios):
     with closing(fuentes.conectar()) as conn, conn:
-        for consulta, parametros in fuentes.cambios_resultado(resultado, lambda dom: fuentes.puntaje(conn, dom), reserva):
+        for consulta, parametros in cambios:
             conn.execute(consulta, parametros)
 
 

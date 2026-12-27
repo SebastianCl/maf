@@ -10,6 +10,7 @@ DB = Path(__file__).parent / "maf.db"
 PRIOR_DESCONOCIDO = 0.5
 K = 5  # peso de la semilla en el suavizado: con pocos datos el puntaje no se aleja del prior
 CONFIABLE = 0.75  # solo se aprende si al menos una fuente supera este puntaje
+SIN_EVIDENCIA = "Sin evidencia suficiente"
 SIGNO = {"respalda": 1, "contradice": -1}
 SUFIJOS_PUBLICOS = PublicSuffixList()
 
@@ -125,7 +126,7 @@ def decidir(fuentes, obtener_puntaje):
 
     peso = sum(f["puntaje"] for f in votos)
     if peso < 1:
-        return "Sin evidencia suficiente", 0.0, []
+        return SIN_EVIDENCIA, 0.0, []
     s = sum(f["puntaje"] * SIGNO[f["postura"]] for f in votos) / peso
     veredicto = "Respaldada" if s >= 0.5 else "Desmentida" if s <= -0.5 else "En disputa"
 
@@ -140,11 +141,15 @@ def aprender(conn, votos, signo):
             conn.execute(sql, parametros)
 
 
-def cambios_resultado(resultado, obtener_puntaje, reserva=None):
-    """Completa la respuesta y prepara sus escrituras para una sola transacción."""
+def calificar(resultado, obtener_puntaje):
     veredicto, consenso, votos = decidir(resultado["fuentes"], obtener_puntaje)
     resultado.update(veredicto=veredicto, consenso=consenso)
-    yield from cambios_aprendizaje(votos, 1 if consenso > 0 else -1, reserva)
+    return votos
+
+
+def cambios_resultado(resultado, votos, reserva=None):
+    """Prepara el aprendizaje y la publicación del resultado final en una transacción."""
+    yield from cambios_aprendizaje(votos, 1 if resultado["consenso"] > 0 else -1, reserva)
     if reserva is not None:
         yield from cache_verificaciones.publicar(reserva, resultado)
 

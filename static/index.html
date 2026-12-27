@@ -202,7 +202,7 @@
 
     $("boton").disabled = true;
     $("estado").className = "";
-    $("estado").textContent = "Buscando fuentes… puede tardar hasta un minuto.";
+    $("estado").textContent = "Buscando fuentes… la verificación puede tardar unos minutos.";
     try {
       const resp = await fetch("/api/verificar", { method: "POST", body: datos });
       const r = await resp.json().catch(() => ({}));

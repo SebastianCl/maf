@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 import app as maf
 import fuentes
 import nube
+import verificador
 
 
 class SentenciaD1:
@@ -137,6 +138,35 @@ def test_worker_reutiliza_cache_en_d1(worker, base_d1):
     assert base_d1.conn.execute("SELECT apariciones FROM fuentes WHERE dominio = 'medio-nuevo.cl'").fetchone() == (1,)
 
 
+def test_worker_guarda_resultado_de_medium_en_d1(worker, base_d1, monkeypatch):
+    cliente, cupos, llamadas = worker
+
+    async def consultar(clave, url, *, esfuerzo=verificador.ESFUERZO):
+        llamadas.append(esfuerzo)
+        if esfuerzo == "low":
+            referencias = [{"url": "https://fuente-inicial.cl/a", "postura": "respalda"}]
+        else:
+            referencias = [
+                {"url": "https://chequeado.com/a", "postura": "respalda"},
+                {"url": "https://medio-nuevo.cl/a", "postura": "respalda"},
+            ]
+        return {"afirmacion": "A", "resumen": esfuerzo, "fuentes": referencias}
+
+    monkeypatch.setattr(nube, "verificar", consultar)
+    enlace = {"url": "https://noticia.cl/a"}
+    cabeceras = {"CF-Connecting-IP": "192.0.2.3"}
+    primera = cliente.post("/api/verificar", data=enlace, headers=cabeceras)
+    repetida = cliente.post("/api/verificar", data=enlace, headers=cabeceras)
+
+    assert primera.status_code == repetida.status_code == 200
+    assert primera.json() == repetida.json()
+    assert primera.json()["veredicto"] == "Respaldada"
+    assert primera.json()["resumen"] == "medium"
+    assert llamadas == ["low", "medium"]
+    assert cupos["192.0.2.3"] == 2
+    assert base_d1.conn.execute("SELECT apariciones FROM fuentes WHERE dominio = 'medio-nuevo.cl'").fetchone() == (1,)
+
+
 def test_migracion_d1_conserva_la_semilla_local():
     migracion = Path(__file__).parent / "migraciones" / "0001_fuentes.sql"
     with closing(sqlite3.connect(":memory:")) as db:
@@ -155,6 +185,6 @@ def test_d1_busca_puntajes_dentro_del_dominio_registrable(base_d1):
         {"url": "https://otro.co.uk/nota", "postura": "neutral"},
     ]
     resultado = {"fuentes": referencias}
-    asyncio.run(nube.completar(base_d1, resultado))
+    assert asyncio.run(nube.calificar(base_d1, resultado)) == []
     assert resultado["veredicto"] == "Sin evidencia suficiente"
     assert [referencia["puntaje"] for referencia in referencias] == [0.7, 0.5]

@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 VIGENCIA_SEGUNDOS = 3600
-RESERVA_SEGUNDOS = 240  # Da margen al timeout de 180 segundos del proveedor.
+RESERVA_SEGUNDOS = 420  # Da margen a dos consultas de hasta 180 segundos cada una.
 ESPERAS = (0, 0.25, 0.5, 1, 2, 4, 8)
 
 BUSCAR = "SELECT COALESCE(respuesta, '') FROM cache_verificaciones WHERE clave = ? AND vence > ?"

@@ -7,7 +7,7 @@ import re
 from fuentes import dominio
 
 URL_API = "https://api.perplexity.ai/v1/agent"
-ESFUERZO = "low"  # presets: fast, low, medium, high, xhigh (más alto = mejor búsqueda y más caro)
+ESFUERZO = "low"  # La comparación de costo y veredictos está en CONTEXTO.md.
 
 INSTRUCCIONES = """Eres MAF, un verificador de noticias enfocado en Latinoamérica.
 1. Identifica la afirmación central de la noticia que te entregan (un link o una imagen).
@@ -46,7 +46,7 @@ class ErrorVerificacion(Exception):
     pass
 
 
-def verificar(url=None, imagen=None, mime=None):
+def verificar(url=None, imagen=None, mime=None, *, esfuerzo=ESFUERZO):
     import ssl
 
     import httpx
@@ -58,7 +58,7 @@ def verificar(url=None, imagen=None, mime=None):
     try:
         # Usa los certificados del SO para funcionar detrás de proxies con inspección TLS.
         r = httpx.post(
-            URL_API, json=solicitud(url, imagen, mime), headers={"Authorization": f"Bearer {clave}"},
+            URL_API, json=solicitud(url, imagen, mime, esfuerzo=esfuerzo), headers={"Authorization": f"Bearer {clave}"},
             timeout=180, verify=ssl.create_default_context(),
         )
         r.raise_for_status()
@@ -69,7 +69,7 @@ def verificar(url=None, imagen=None, mime=None):
         raise ErrorVerificacion(f"Respuesta inválida de Perplexity: {e!r}") from e
 
 
-def solicitud(url=None, imagen=None, mime=None):
+def solicitud(url=None, imagen=None, mime=None, *, esfuerzo=ESFUERZO):
     if url:
         contenido = f"Verifica esta noticia: {url}"
         herramientas = [{"type": "web_search"}, {"type": "fetch_url"}]  # Perplexity lee el link, no nuestro servidor
@@ -82,7 +82,7 @@ def solicitud(url=None, imagen=None, mime=None):
         herramientas = [{"type": "web_search"}]
 
     return {
-        "effort": ESFUERZO,
+        "effort": esfuerzo,
         "instructions": INSTRUCCIONES,
         "input": [{"type": "message", "role": "user", "content": contenido}],
         "tools": herramientas,

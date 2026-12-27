@@ -10,7 +10,7 @@ async def admite(limite, ip):
     return resultado.success
 
 
-async def completar(db, resultado, reserva=None):
+async def calificar(db, resultado):
     dominios = {
         candidato
         for referencia in resultado["fuentes"]
@@ -28,11 +28,12 @@ async def completar(db, resultado, reserva=None):
             fuentes.PRIOR_DESCONOCIDO,
         )
 
-    cambios = fuentes.cambios_resultado(resultado, puntaje, reserva)
-    sentencias = [db.prepare(sql).bind(*parametros) for sql, parametros in cambios]
-    if sentencias:
-        # D1 guarda el resultado y los puntajes juntos.
-        await db.batch(sentencias)
+    return fuentes.calificar(resultado, puntaje)
+
+
+async def guardar_resultado(db, cambios):
+    # D1 guarda el resultado y los puntajes juntos.
+    await db.batch([db.prepare(sql).bind(*parametros) for sql, parametros in cambios])
 
 
 async def ranking(db):
@@ -40,7 +41,7 @@ async def ranking(db):
     return fuentes.formatear_ranking(filas)
 
 
-async def verificar(clave, url=None, imagen=None, mime=None):
+async def verificar(clave, url=None, imagen=None, mime=None, *, esfuerzo=verificador.ESFUERZO):
     from js import AbortSignal
     from pyodide.ffi import JsException
     from workers import fetch
@@ -53,7 +54,7 @@ async def verificar(clave, url=None, imagen=None, mime=None):
             verificador.URL_API,
             method="POST",
             headers={"Authorization": f"Bearer {clave}", "Content-Type": "application/json"},
-            body=json.dumps(verificador.solicitud(url, imagen, mime)),
+            body=json.dumps(verificador.solicitud(url, imagen, mime, esfuerzo=esfuerzo)),
             redirect="manual",
             signal=AbortSignal.timeout(180_000),
         )

@@ -156,26 +156,72 @@ def test_rechaza_entradas_invalidas(datos, archivos, codigo, monkeypatch):
 
 
 def test_verificar_ok(conn, monkeypatch):
-    llamado = {}
+    llamadas = []
 
-    def falso(**kw):
-        llamado.update(kw)
+    def falso(*, mime, esfuerzo=verificador.ESFUERZO, **datos):
+        llamadas.append((mime, esfuerzo))
         return {"afirmacion": "A", "resumen": "B", "fuentes": [{"url": "https://chequeado.com/a", "postura": "respalda", "cita": "c"}]}
 
     monkeypatch.setattr(verificador, "verificar", falso)
     r = cliente.post("/api/verificar", files={"imagen": ("a.webp", b"RIFF\x00\x00\x00\x00WEBPVP8 ", "application/octet-stream")})
     assert r.status_code == 200
-    assert llamado["mime"] == "image/webp"
+    assert llamadas == [("image/webp", "low"), ("image/webp", "medium")]
     assert r.json()["veredicto"] == "Sin evidencia suficiente"  # una sola fuente (0.9) no alcanza peso 1
 
 
 def test_error_de_perplexity_es_generico(conn, monkeypatch):
-    def falla(**_):
+    llamadas = []
+
+    def falla(*, esfuerzo=verificador.ESFUERZO, **datos):
+        llamadas.append(esfuerzo)
         raise verificador.ErrorVerificacion("detalle interno")
 
     monkeypatch.setattr(verificador, "verificar", falla)
     r = cliente.post("/api/verificar", data={"url": "https://noticia.cl/a"})
     assert r.status_code == 502 and "detalle interno" not in r.text
+    assert llamadas == ["low"]
+
+
+@pytest.mark.parametrize("posturas, esperado", [
+    (("respalda", "respalda"), "Respaldada"),
+    (("contradice", "contradice"), "Desmentida"),
+    (("respalda", "contradice"), "En disputa"),
+])
+def test_solo_low_cuando_hay_evidencia_suficiente(conn, monkeypatch, posturas, esperado):
+    llamadas = []
+
+    def consultar(url, *, esfuerzo=verificador.ESFUERZO):
+        llamadas.append(esfuerzo)
+        return {"afirmacion": "A", "resumen": "B", "fuentes": [
+            {"url": "https://chequeado.com/a", "postura": posturas[0]},
+            {"url": "https://colombiacheck.com/a", "postura": posturas[1]},
+        ]}
+
+    monkeypatch.setattr(verificador, "verificar", consultar)
+    respuesta = cliente.post("/api/verificar", data={"url": "https://noticia.cl/a"})
+    assert respuesta.status_code == 200
+    assert respuesta.json()["veredicto"] == esperado
+    assert llamadas == ["low"]
+
+
+def test_medium_fallido_devuelve_y_guarda_el_resultado_de_low(conn, monkeypatch):
+    llamadas = []
+
+    def consultar(url, *, esfuerzo=verificador.ESFUERZO):
+        llamadas.append(esfuerzo)
+        if esfuerzo == "medium":
+            raise verificador.ErrorVerificacion("Fallo del segundo intento")
+        return {"afirmacion": "A", "resumen": "Resultado de low", "fuentes": []}
+
+    monkeypatch.setattr(verificador, "verificar", consultar)
+    datos = {"url": "https://noticia.cl/a"}
+    primera = cliente.post("/api/verificar", data=datos)
+    repetida = cliente.post("/api/verificar", data=datos)
+    assert primera.status_code == repetida.status_code == 200
+    assert primera.json() == repetida.json()
+    assert primera.json()["veredicto"] == "Sin evidencia suficiente"
+    assert primera.json()["resumen"] == "Resultado de low"
+    assert llamadas == ["low", "medium"]
 
 
 def test_cache_reutiliza_veredicto_sin_repetir_aprendizaje(conn, monkeypatch):
@@ -212,7 +258,10 @@ def test_cache_admite_reintentos_y_expira(conn, monkeypatch):
         llamadas.append(url)
         if len(llamadas) == 1:
             raise verificador.ErrorVerificacion("Fallo transitorio")
-        return {"afirmacion": "A", "resumen": str(len(llamadas)), "fuentes": []}
+        return {"afirmacion": "A", "resumen": str(len(llamadas)), "fuentes": [
+            {"url": "https://chequeado.com/a", "postura": "respalda"},
+            {"url": "https://colombiacheck.com/a", "postura": "respalda"},
+        ]}
 
     monkeypatch.setattr(verificador, "verificar", consultar)
     enlace = {"url": "https://noticia.cl/a"}
@@ -225,7 +274,7 @@ def test_cache_admite_reintentos_y_expira(conn, monkeypatch):
     assert len(llamadas) == 3
 
 
-def test_cache_coordina_solicitudes_simultaneas(conn, monkeypatch):
+def test_cache_coordina_solicitudes_simultaneas_durante_medium(conn, monkeypatch):
     primera_en_curso = Event()
     segunda_en_espera = Event()
     completar = Event()
@@ -238,11 +287,16 @@ def test_cache_coordina_solicitudes_simultaneas(conn, monkeypatch):
             segunda_en_espera.set()
         return filas
 
-    def consultar(url):
-        llamadas.append(url)
+    def consultar(url, *, esfuerzo=verificador.ESFUERZO):
+        llamadas.append((url, esfuerzo))
+        if esfuerzo == "low":
+            return {"afirmacion": "A", "resumen": "Resultado de low", "fuentes": []}
         primera_en_curso.set()
         assert completar.wait(5)
-        return {"afirmacion": "A", "resumen": "B", "fuentes": []}
+        return {"afirmacion": "A", "resumen": "Resultado de medium", "fuentes": [
+            {"url": "https://chequeado.com/a", "postura": "respalda"},
+            {"url": "https://medio-nuevo.cl/a", "postura": "respalda"},
+        ]}
 
     monkeypatch.setattr(maf, "consultar_cache", observar)
     monkeypatch.setattr(verificador, "verificar", consultar)
@@ -259,7 +313,10 @@ def test_cache_coordina_solicitudes_simultaneas(conn, monkeypatch):
 
     assert [r.status_code for r in respuestas] == [200, 200]
     assert respuestas[0].json() == respuestas[1].json()
-    assert llamadas == [enlace["url"]]
+    assert respuestas[0].json()["veredicto"] == "Respaldada"
+    assert respuestas[0].json()["resumen"] == "Resultado de medium"
+    assert llamadas == [(enlace["url"], "low"), (enlace["url"], "medium")]
+    assert fila(conn, "medio-nuevo.cl")[1:] == (1, 1)
 
 
 def test_cache_revierte_aprendizaje_si_no_puede_guardar_el_resultado(conn, monkeypatch):
@@ -294,3 +351,11 @@ def test_sin_api_key(monkeypatch):
     monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
     with pytest.raises(verificador.ErrorVerificacion, match="PERPLEXITY_API_KEY"):
         verificador.verificar(url="https://noticia.cl/a")
+
+
+def test_solicitud_tiene_low_por_defecto_y_permite_medium():
+    url = "https://noticia.cl/a"
+    inicial = verificador.solicitud(url=url)
+    segundo = verificador.solicitud(url=url, esfuerzo="medium")
+    assert inicial["effort"] == "low"
+    assert segundo == {**inicial, "effort": "medium"}

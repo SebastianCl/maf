@@ -18,6 +18,10 @@ MAF guarda el resultado de cada enlace durante una hora. Si vuelves a verificar 
 misma URL en ese plazo, reutiliza el veredicto y las fuentes consultadas. La caché
 se guarda en SQLite con Uvicorn y en D1 con Cloudflare Workers.
 
+Cada verificación nueva comienza con `effort: low`. MAF consulta con `medium` una
+sola vez si el primer veredicto es «Sin evidencia suficiente». Si la segunda
+consulta falla, devuelve el resultado de `low`.
+
 ## Desarrollo en Cloudflare Workers
 
 Para probar el Worker localmente, usa Node.js y `uv`. El entorno usa D1 para persistir

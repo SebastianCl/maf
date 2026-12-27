@@ -72,8 +72,8 @@ App en http://127.0.0.1:8000 · Tests: `.venv\Scripts\python -m pytest`
 
 ## Integración con Perplexity (`verificador.py`)
 
-- Endpoint `https://api.perplexity.ai/v1/agent`, `effort = "low"` (presets:
-  fast/low/medium/high/xhigh — más alto = mejor búsqueda y más caro).
+- Endpoint `https://api.perplexity.ai/v1/agent` con `effort = "low"`.
+  Véase la [evaluación de esfuerzo](#evaluación-de-esfuerzo) para la comparación con `medium`.
 - `response_format` con **json_schema** estricto: `afirmacion`, `resumen`, `fuentes[]`
   (`url`, `postura` enum, `cita`).
 - Link → herramientas `web_search` + `fetch_url` (Perplexity lee el link, **no**
@@ -121,7 +121,48 @@ validaciones. **Primer paso sugerido: correr los tests y commitear esto.**
 4. **UI del ranking**: `GET /api/fuentes` existe pero conviene revisar qué tan
    expuesto está en el frontend.
 5. **Sin CI**: los tests se corren a mano.
-6. `effort = "low"` es una decisión de costo; subirlo mejora la búsqueda.
+6. **Esfuerzo de Perplexity evaluado.** El flujo empieza con `low` y solo consulta
+   `medium` como segundo intento tras «Sin evidencia suficiente».
+
+## Evaluación de esfuerzo
+
+El 27 de diciembre de 2026 se compararon `low` y `medium` con cuatro enlaces y
+dos imágenes sintéticas en español. Se hizo una verificación por caso y nivel
+con la solicitud y el procesamiento de MAF, incluida la semilla de puntajes en
+una base en memoria nueva para cada respuesta. Ambos niveles usaron
+`openai/gpt-6-luna`. El costo es el estimado devuelto en `usage.cost.total_cost`.
+El total reportado para las doce respuestas fue de USD 0,07222.
+[Niveles de esfuerzo](https://docs.perplexity.ai/docs/agent-api/effort) · [Precios](https://docs.perplexity.ai/docs/getting-started/pricing)
+
+| Métrica | `low` | `medium` |
+|---|---:|---:|
+| Veredictos esperados obtenidos | 4 de 6 | 5 de 6 |
+| Costo medio por solicitud, USD | 0,00314 | 0,00890 |
+| Costo total, USD | 0,01884 | 0,05338 |
+| Latencia mediana | 9,1 s | 22,8 s |
+
+| Caso | `low` | `medium` |
+|---|---|---|
+| [Argentina ganó el Mundial de 2022](https://efe.com/deportes/2022-12-18/argentina-francia-mundial-qatar-2022-final/) | Respaldada | Respaldada |
+| [Chile rechazó la propuesta constitucional de 2023](https://apnews.com/article/f7be231ff564856f6a5e1b0c0ac12c57) | Respaldada | Respaldada |
+| [La jornada ordinaria chilena bajó a 42 horas en abril de 2026](https://www.biobiochile.cl/noticias/servicios/toma-nota/2026/04/06/este-mes-comienza-que-dia-se-reduce-la-jornada-laboral-con-la-ley-40-horas-y-a-quienes-no-aplica.shtml) | Sin evidencia suficiente | Respaldada |
+| [El copihue fue declarado flor nacional de Chile en 1977](https://www.bcn.cl/leychile/Navegar?idNorma=186604) | Sin evidencia suficiente | Respaldada |
+| Imagen con una fecha incorrecta para el primer vuelo del Ariane 6, el 8 de julio de 2024 | Desmentida | Desmentida |
+| Imagen con la afirmación de que la Luna se aleja de la Tierra unos 3,8 cm al año | Respaldada | Error de procesamiento (`TypeError`) |
+
+En jornada laboral y copihue, `medium` pasó de un dominio aceptado por MAF a
+tres por caso. Los resultados de la Dirección del Trabajo, el Ministerio del
+Trabajo y una nota de Chilevisión coinciden en la reducción a 42 horas. Para el
+copihue, el Decreto 121 de Agricultura corrobora la declaración del Decreto 62.
+[Jornada laboral](https://www.mintrab.gob.cl/ley-40-horas-2/) · [Decreto 121](https://www.leychile.cl/navegar?idNorma=157019) · [Fecha del Ariane 6](https://www.esa.int/Newsroom/Press_Releases/Europe_s_new_Ariane_6_rocket_powers_into_space) · [Medición de la distancia lunar](https://ciencia.nasa.gov/formacion-de-la-luna/)
+
+**Decisión.** Mantener `low` por defecto. `Medium` tuvo un costo medio 2,8 veces
+mayor y recuperó dos casos, con un fallo de procesamiento adicional. Al combinar
+los resultados ya medidos, un segundo intento con `medium` únicamente tras
+«Sin evidencia suficiente» habría resuelto los seis casos por USD 0,04322, un 19 %
+menos que usar `medium` para todos. Cada segundo intento habría elevado la
+latencia total de su caso a unos 36 segundos. Los resultados corresponden a una
+sola corrida de seis casos y sirven para orientar una prueba más amplia.
 
 ## Decisión registrada
 
