@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MAFE</title>
+<title>MAF</title>
 <style>
   :root {
     --fondo: #f6f7f9; --tarjeta: #fff; --texto: #1c1f24; --suave: #5d6470; --borde: #d9dde3;
@@ -48,8 +48,8 @@
 </head>
 <body>
 <main>
-  <h1>MAFE</h1>
-  <p class="sub">Mejor Asegurar Fuentes de Evidencia — comparte una noticia y buscamos fuentes que la respalden o la desmientan.</p>
+  <h1>MAF</h1>
+  <p class="sub">Mejor Asegurar Fuentes — comparte una noticia y buscamos fuentes que la respalden o la desmientan.</p>
 
   <section>
     <form id="form">
@@ -74,7 +74,7 @@
   </section>
 
   <section>
-    <h2>Ranking de fuentes MAFE</h2>
+    <h2>Ranking de fuentes MAF</h2>
     <p class="meta">El puntaje parte de una semilla de verificadores y agencias, y se ajusta con cada verificación según si la fuente coincide con el consenso.</p>
     <table>
       <thead><tr><th scope="col">Dominio</th><th scope="col">Puntaje</th><th scope="col">Verificaciones</th></tr></thead>
@@ -106,7 +106,7 @@
         a.href = f.url; a.target = "_blank"; a.rel = "noopener noreferrer";
         li.append(a);
       } else li.append(el("span", f.dominio));
-      li.append(el("div", (POSTURA[f.postura] || "Neutral") + " · puntaje MAFE " + pct(f.puntaje)));
+      li.append(el("div", (POSTURA[f.postura] || "Neutral") + " · puntaje MAF " + pct(f.puntaje)));
       li.lastChild.className = "meta";
       if (f.cita) li.append(el("blockquote", f.cita));
       lista.append(li);

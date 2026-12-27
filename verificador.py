@@ -14,7 +14,7 @@ URL_API = "https://api.perplexity.ai/v1/agent"
 TLS = ssl.create_default_context()
 ESFUERZO = "low"  # presets: fast, low, medium, high, xhigh (más alto = mejor búsqueda y más caro)
 
-INSTRUCCIONES = """Eres MAFE, un verificador de noticias enfocado en Latinoamérica.
+INSTRUCCIONES = """Eres MAF, un verificador de noticias enfocado en Latinoamérica.
 1. Identifica la afirmación central de la noticia que te entregan (un link o una imagen).
 2. Busca en la web fuentes independientes y confiables (fact-checkers, agencias de noticias,
    medios reconocidos, fuentes oficiales) que la confirmen o la desmientan. Prioriza fuentes en español.

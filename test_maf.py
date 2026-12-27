@@ -3,7 +3,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-import app as mafe
+import app as maf
 import fuentes
 import verificador
 
@@ -18,6 +18,11 @@ def conn(tmp_path, monkeypatch):
 
 def fila(conn, dom):
     return conn.execute("SELECT puntaje, apariciones, aciertos FROM fuentes WHERE dominio = ?", (dom,)).fetchone()
+
+
+def test_identidad_maf():
+    assert maf.app.title == "MAF"
+    assert fuentes.DB.name == "maf.db"
 
 
 def test_dominio_normaliza():
@@ -108,7 +113,7 @@ def test_interpretar_descarta_inventadas_y_propias():
     assert r["resumen"] == "Confirmado por agencias ."
 
 
-cliente = TestClient(mafe.app)
+cliente = TestClient(maf.app)
 
 
 @pytest.mark.parametrize("datos, archivos, codigo", [
@@ -116,7 +121,7 @@ cliente = TestClient(mafe.app)
     ({"url": "javascript:alert(1)"}, None, 400),
     ({}, None, 400),
     ({}, {"imagen": ("a.png", b"no soy imagen", "image/png")}, 400),
-    ({}, {"imagen": ("a.png", b"\x89PNG\r\n\x1a\n" + b"0" * mafe.MAX_IMAGEN, "image/png")}, 413),
+    ({}, {"imagen": ("a.png", b"\x89PNG\r\n\x1a\n" + b"0" * maf.MAX_IMAGEN, "image/png")}, 413),
 ])
 def test_rechaza_entradas_invalidas(datos, archivos, codigo, monkeypatch):
     monkeypatch.setattr(verificador, "verificar", lambda **_: pytest.fail("no debe llamar a Perplexity"))

@@ -1,4 +1,4 @@
-"""MAFE — Mejor Asegurar Fuentes de Evidencia."""
+"""MAF — Mejor Asegurar Fuentes."""
 import logging
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -11,8 +11,8 @@ import fuentes
 import verificador
 
 load_dotenv()
-app = FastAPI(title="MAFE")
-log = logging.getLogger("mafe")
+app = FastAPI(title="MAF")
+log = logging.getLogger("maf")
 
 MAX_IMAGEN = 10 * 1024 * 1024
 FIRMAS = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg", b"GIF87a": "image/gif", b"GIF89a": "image/gif"}

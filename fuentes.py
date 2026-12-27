@@ -1,9 +1,9 @@
-"""Puntaje propio de MAFE: confiabilidad por dominio, guardada en SQLite."""
+"""Puntaje propio de MAF: confiabilidad por dominio, guardada en SQLite."""
 import sqlite3
 from pathlib import Path
 from urllib.parse import urlsplit
 
-DB = Path(__file__).parent / "mafe.db"
+DB = Path(__file__).parent / "maf.db"
 PRIOR_DESCONOCIDO = 0.5
 K = 5  # peso de la semilla en el suavizado: con pocos datos el puntaje no se aleja del prior
 CONFIABLE = 0.75  # solo se aprende si al menos una fuente supera este puntaje
