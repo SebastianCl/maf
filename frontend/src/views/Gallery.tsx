@@ -3,6 +3,7 @@ import { ASCIIWake } from "../components/ASCIIWake";
 import { Carousel } from "../components/Carousel";
 import { Reporter } from "../components/Reporter";
 import { Personaje } from "../components/Personaje";
+import { Escenas } from "../components/Escenas";
 import { Hilos } from "../components/Hilos";
 import { Logotipo } from "../components/Logotipo";
 import { Insignia, motivos, type Motivo } from "../components/Insignia";
@@ -79,6 +80,7 @@ export function Gallery() {
         <Logotipo />
       </div>
       <Muestrario />
+      <Escenas />
       <h2>Fuentes bordadas</h2>
       <div className="insignias">
         {(Object.keys(motivos) as Motivo[]).map((motivo) => (

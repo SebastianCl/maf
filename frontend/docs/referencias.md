@@ -8,6 +8,8 @@ Sebastián aportó [maf.png](../../docs/design/personaje/maf.png) (832 × 1248 p
 
 Los cuatro motivos de `Insignia.tsx` y el separador `remate.svg` son trazos originales para MAF. `lienzo.webp` es un mosaico sintético transparente de 192 × 192 px, generado con ondas periódicas cruzadas y ruido de baja intensidad. No utiliza recortes de las fotografías de referencia.
 
+`Escenas.tsx` superpone gestos y objetos SVG originales al recorte de la reportera. La textura `hilo-escenas.webp` es un mosaico sintético de 228 × 228 px de puntadas cortas con luz y sombra. Se aplica mediante una máscara para conservar la transparencia de la figura.
+
 ## Bencho
 
 Los cuatro archivos contienen un encargo, TSX y CSS. Los comentarios técnicos de los algoritmos adaptados se conservan en el código. Algunos describen las demos de origen, por ejemplo el presupuesto en dólares y el sonido. La experiencia de MAF usa fuentes ficticias y es silenciosa.

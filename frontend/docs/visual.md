@@ -70,6 +70,20 @@ La identidad principal procede del [bordado aportado por Sebastián](../../docs/
 
 La imagen ampliada lleva una descripción. Los usos junto a textos equivalentes llevan `alt=""`. La inclinación breve al pasar el puntero o enfocar un selector se omite con movimiento reducido.
 
+### Escenas en evaluación
+
+En **Galería → La reportera en acción**, `Escenas.tsx` compone cinco propuestas con el mismo encuadre que el original. El rostro, el tocado y el cuello proceden de `maf-libreta.webp`. Los brazos y objetos son trazos SVG editables. La opción de comparación mantiene la referencia a la izquierda al cambiar de escena.
+
+| Escena | Acción |
+| --- | --- |
+| Bienvenida | Saluda con la mano abierta y su libreta. |
+| Investigación | Escribe en una libreta abierta. |
+| Observación | Examina el boletín con una lupa. |
+| Consulta | Sostiene dos documentos para contrastarlos. |
+| Sin evidencia | Espera con ambas manos sobre la libreta cerrada. |
+
+Estas escenas son pruebas de composición. La selección es local a la galería y no cambia los encuadres usados en la portada, la noticia ni las fichas.
+
 ### Archivo de ilustraciones
 
 La portada del puente conserva la ilustración editorial original creada con Imagegen. Las tres versiones compactas SVG de `Reporter` siguen disponibles en la galería como alternativas. La periodista real no firma ni protagoniza una noticia inventada.

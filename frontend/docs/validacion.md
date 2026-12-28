@@ -1,5 +1,11 @@
 # Validación de la entrega visual
 
+## Escenas de la reportera
+
+Compilación y exportación aprobadas. Se revisaron las cinco composiciones, la comparación a la misma escala en escritorio y la vista oscura a 320 px. `tests/escenas.spec.ts` recorre los cinco gestos por teclado y comprueba que se mantiene la referencia sin desbordar el contenedor.
+
+Con Chromium de Playwright revisión 1260 pasó la nueva prueba, pero se cancelaron dos descargas de fichas. Con la revisión 1243 y un solo proceso pasaron las 16 pruebas locales, incluido el diagnóstico local `zz-repro.spec.ts`. La causa de la diferencia entre navegadores está pendiente.
+
 ## Textura, insignias y formatos sociales
 
 Compilación y exportación aprobadas. Pasaron las 14 pruebas en Chromium con `npm test -- --workers=1`. Se revisaron las insignias, el carrusel con y sin fuentes, la estampa y el diagrama. A 320 px de ancho los botones de formato conservaron la misma posición vertical. La prueba de descarga lee el bloque IHDR de los tres PNG del artículo para confirmar 1080 × 1080, 1080 × 1920 y 1080 × 1350 px.
