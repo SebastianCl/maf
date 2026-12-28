@@ -2,10 +2,12 @@ import figura from "../assets/maf-figura.webp";
 import cenefa from "../assets/cenefa.svg";
 import tejido from "../assets/lienzo.webp";
 import trama from "../assets/trama.svg";
+import remate from "../assets/remate.svg";
 import type { Ejemplo } from "./Dictamen";
+import { puntadas } from "./Insignia";
 import { letras } from "./Logotipo";
 
-const papel = "#fbf7ee";
+const papel = "#fff4e0";
 const tinta = "#211933";
 
 export const formatos = {
@@ -57,11 +59,45 @@ function parrafo(ctx: CanvasRenderingContext2D, texto: string, y: number, alto: 
   ctx.fillText(linea, 88, y);
 }
 
+function veredicto(ctx: CanvasRenderingContext2D, ejemplo: Ejemplo, adorno: HTMLImageElement, cuadrada: boolean) {
+  ctx.save();
+  ctx.strokeStyle = ejemplo.color;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([9, 8]);
+  ctx.beginPath();
+  ctx.roundRect(52, 0, 976, cuadrada ? 332 : 392, 36);
+  ctx.stroke();
+  ctx.fillStyle = tinta;
+  ctx.fillRect(444, -5, 192, 10);
+  ctx.drawImage(adorno, 444, -21, 192, 42);
+
+  ctx.save();
+  ctx.translate(88, cuadrada ? 31 : 42);
+  ctx.scale(2, 2);
+  ctx.lineJoin = ctx.lineCap = "round";
+  const { contorno, detalle } = ejemplo.bordado;
+  for (const { trazo, color, grosor, guiones } of puntadas(contorno, detalle, ejemplo.color)) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = grosor;
+    ctx.setLineDash(guiones ?? []);
+    ctx.stroke(new Path2D(trazo));
+  }
+  ctx.restore();
+
+  ctx.fillStyle = ejemplo.color;
+  ctx.font = "650 72px Newsreader";
+  ctx.fillText(ejemplo.titulo, 210, cuadrada ? 103 : 114, 782);
+  ctx.fillStyle = papel;
+  ctx.font = cuadrada ? '500 34px "DM Sans"' : '500 37px "DM Sans"';
+  parrafo(ctx, ejemplo.texto, cuadrada ? 168 : 190, cuadrada ? 42 : 48);
+  ctx.restore();
+}
+
 // La ficha se compone con datos de muestra, sin capturar el formulario del usuario.
 export async function crearFicha(ejemplo: Ejemplo, formato: Formato) {
-  const [reportera, ojo, cinta, tela, rombos] = await Promise.all([
+  const [reportera, ojo, cinta, tela, rombos, adorno] = await Promise.all([
     imagen(figura), imagen("./marca.svg"), imagen(cenefa),
-    imagen(tejido), imagen(trama),
+    imagen(tejido), imagen(trama), imagen(remate),
     document.fonts.load('650 88px Newsreader'),
     document.fonts.load('italic 550 88px Newsreader'),
     document.fonts.load('700 34px "DM Sans"'),
@@ -79,14 +115,13 @@ export async function crearFicha(ejemplo: Ejemplo, formato: Formato) {
   ctx.fillRect(0, 0, 1080, lienzo.height);
   if (margen) {
     ctx.fillStyle = ctx.createPattern(rombos, "repeat") ?? tinta;
-    ctx.fillRect(0, 0, 1080, lienzo.height);
+    ctx.fillRect(0, 0, 1080, margen);
+    ctx.fillRect(0, margen + alto, 1080, margen);
   }
   ctx.fillStyle = ctx.createPattern(tela, "repeat") ?? tinta;
   ctx.fillRect(0, 0, 1080, lienzo.height);
   ctx.translate(0, margen);
   const cabecera = cuadrada ? 154 : 192;
-  ctx.fillStyle = papel;
-  ctx.fillRect(0, cabecera, 1080, alto - cabecera);
   ctx.save();
   if (cuadrada) ctx.translate(0, -30);
   ctx.drawImage(ojo, 70, 66, 108, 94);
@@ -105,7 +140,7 @@ export async function crearFicha(ejemplo: Ejemplo, formato: Formato) {
   ctx.fillStyle = ejemplo.color;
   ctx.font = '750 31px "DM Sans"';
   ctx.fillText("EL REMANSO   /   VERIFICACIÓN", 88, cuadrada ? 247 : 329);
-  ctx.fillStyle = tinta;
+  ctx.fillStyle = papel;
   const cuerpo = cuadrada ? 80 : 96;
   const inicio = cuadrada ? 342 : 463;
   ctx.font = `650 ${cuerpo}px Newsreader`;
@@ -113,32 +148,13 @@ export async function crearFicha(ejemplo: Ejemplo, formato: Formato) {
   ctx.fillText("volvió a abrir", 84, inicio + cuerpo);
   ctx.font = `italic 550 ${cuerpo}px Newsreader`;
   ctx.fillText("para todos?", 84, inicio + 2 * cuerpo);
-  ctx.translate(0, cuadrada ? 544 : 748);
-  ctx.fillStyle = ejemplo.color;
-  ctx.beginPath();
-  ctx.roundRect(66, 0, 948, 130, 32);
-  ctx.fill();
-  ctx.fillStyle = ctx.createPattern(tela, "repeat") ?? ejemplo.color;
-  ctx.fill();
-  ctx.strokeStyle = papel;
-  ctx.lineWidth = 3;
-  ctx.setLineDash([10, 9]);
-  ctx.beginPath();
-  ctx.roundRect(79, 13, 922, 104, 22);
-  ctx.stroke();
-  ctx.fillStyle = papel;
-  ctx.textAlign = "center";
-  ctx.font = "650 72px Newsreader";
-  ctx.fillText(ejemplo.titulo, 540, 91, 875);
-  ctx.textAlign = "left";
-  ctx.fillStyle = tinta;
-  ctx.font = cuadrada ? '500 34px "DM Sans"' : '500 37px "DM Sans"';
-  parrafo(ctx, ejemplo.texto, cuadrada ? 182 : 203, cuadrada ? 42 : 48);
-  const pie = cuadrada ? 364 : 430;
+  ctx.translate(0, cuadrada ? 550 : 754);
+  veredicto(ctx, ejemplo, adorno, cuadrada);
+  const pie = cuadrada ? 386 : 452;
   ctx.fillStyle = ejemplo.color;
   ctx.font = '750 28px "DM Sans"';
   ctx.fillText("FUENTES DEL EJEMPLO", 88, pie);
-  ctx.fillStyle = tinta;
+  ctx.fillStyle = papel;
   ctx.font = '550 34px "DM Sans"';
   const fuentes = ejemplo.fuentes.split(" · ");
   ctx.fillText(fuentes.slice(0, 3).join(" · "), 88, pie + 53, 904);

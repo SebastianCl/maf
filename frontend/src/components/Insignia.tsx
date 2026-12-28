@@ -26,13 +26,27 @@ export type Motivo = keyof typeof motivos;
 export function Insignia({ motivo, lado = 62, x, y }: {
   motivo: Motivo; lado?: number; x?: number; y?: number;
 }) {
-  const { contorno, detalle } = motivos[motivo];
+  return <Bordado {...motivos[motivo]} lado={lado} x={x} y={y} />;
+}
+
+// El SVG de la interfaz y el lienzo del PNG comparten las mismas puntadas.
+export function puntadas(contorno: string, detalle: string, hilo: string) {
+  return [
+    { trazo: contorno, color: "#ffb626", grosor: 4.5 },
+    { trazo: contorno, color: "#941638", grosor: 1.7, guiones: [2, 4] },
+    { trazo: detalle, color: hilo, grosor: 2.8 },
+  ];
+}
+
+export function Bordado({ contorno, detalle, hilo = "#75ebe4", lado, x, y }: {
+  contorno: string; detalle: string; hilo?: string; lado: number; x?: number; y?: number;
+}) {
   return (
     <svg aria-hidden="true" viewBox="0 0 48 48" width={lado} height={lado} x={x} y={y}
       strokeLinecap="round" strokeLinejoin="round" fill="none">
-      <path d={contorno} stroke="#ffb626" strokeWidth="4.5" />
-      <path d={contorno} stroke="#941638" strokeWidth="1.7" strokeDasharray="2 4" />
-      <path d={detalle} stroke="#75ebe4" strokeWidth="2.8" />
+      {puntadas(contorno, detalle, hilo).map(({ trazo, color, grosor, guiones }, i) => (
+        <path key={i} d={trazo} stroke={color} strokeWidth={grosor} strokeDasharray={guiones?.join(" ")} />
+      ))}
     </svg>
   );
 }

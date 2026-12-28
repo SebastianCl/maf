@@ -221,7 +221,7 @@ blockquote {
   .muestras-veredictos { grid-template-columns: 100%; }
   .muestras-marca .logotipo { padding: 14% 10%; }
 }
-.gallery h2:not(.index h2) {
+.gallery h2:not(.index h2, .dictamen h2) {
   font-size: 2.05rem;
   margin-bottom: 24px;
 }
