@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { enlaceWeb, porcentaje, type Resultado } from "./api";
 import { Carousel } from "./components/Carousel";
@@ -23,6 +23,10 @@ const posturas = [
 export default function Exploracion({ resultado, volver }: { resultado: Resultado; volver: () => void }) {
   const [seleccion, elegir] = useState<string>();
   const [indice, activar] = useState(0);
+  const [citaLarga, marcarCitaLarga] = useState(false);
+  const vistaCita = useRef<HTMLParagraphElement>(null);
+  const textoCita = useRef<HTMLSpanElement>(null);
+  const dialogoCita = useRef<HTMLDialogElement>(null);
   const { fuentes, consenso } = resultado;
   const tarjetas = fuentes.map((f, i) => {
     const postura = posturas.find(p => p.id === f.postura) ?? posturas[2];
@@ -36,6 +40,21 @@ export default function Exploracion({ resultado, volver }: { resultado: Resultad
   }));
   const actual = fuentes[indice];
   const tarjetaActual = tarjetas[indice];
+  const cita = actual?.cita ? `«${actual.cita}»` : "";
+  useLayoutEffect(() => {
+    const vista = vistaCita.current;
+    const texto = textoCita.current;
+    if (!vista || !texto || !cita) {
+      marcarCitaLarga(false);
+      return;
+    }
+    const medir = () => marcarCitaLarga(texto.offsetHeight > vista.clientHeight);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(vista);
+    observador.observe(texto);
+    return () => observador.disconnect();
+  }, [cita]);
   return <>
     <button className="volver-resultado" onClick={volver}><ArrowLeft /> Volver al resultado</button>
     <article className="evidencias">
@@ -57,15 +76,29 @@ export default function Exploracion({ resultado, volver }: { resultado: Resultad
           <div aria-live="polite" aria-atomic="true">
             <div className="cabecera-fuente">
               <Insignia motivo={tarjetaActual.kind} lado={36} />
-              <strong>{tarjetaActual.name} · <span>{tarjetaActual.type}</span></strong>
+              <strong title={tarjetaActual.name}>{tarjetaActual.name}</strong>{" "}
+              <span>· {tarjetaActual.type}</span>
             </div>
-            <p>{actual.cita ? `«${actual.cita}»` : "Esta fuente no incluye una cita."}</p>
+            <p className="vista-cita" ref={vistaCita}>
+              <span ref={textoCita}>{cita || "Esta fuente no incluye una cita."}</span>
+            </p>
+          </div>
+          <div className="acciones-cita">
+            {citaLarga && <button type="button" onClick={() => dialogoCita.current?.showModal()}>
+              Leer cita completa
+            </button>}
           </div>
           <div className="enlace-fuente">
             <span>Puntaje MAF · {porcentaje(actual.puntaje)}</span>
             {enlaceWeb(actual.url) && <a href={actual.url} target="_blank" rel="noopener noreferrer">
               Abrir fuente <ArrowUpRight size={18} /></a>}
           </div>
+          <dialog className="ficha dialogo-cita" ref={dialogoCita} aria-label="Cita completa">
+            <h2>Cita completa</h2>
+            <strong>{tarjetaActual.name}</strong>
+            <blockquote>{cita}</blockquote>
+            <button type="button" autoFocus onClick={() => dialogoCita.current?.close()}>Cerrar</button>
+          </dialog>
         </div>}
       </section>
       <section className="capitulo">

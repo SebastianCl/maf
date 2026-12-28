@@ -39,6 +39,9 @@ def simular(datos, **opciones):
         ]
         if "sin-datos" in entrada:
             lista = []
+        elif "citas-variables" in entrada:
+            lista[1]["cita"] = ("La biblioteca publica el horario de cada sede y avisa de los cambios por festivos. " * 8).strip()
+            lista[2]["cita"] = ""
         elif "una-fuente" in entrada:
             lista = lista[:1]
             if "sin-cita" in entrada:

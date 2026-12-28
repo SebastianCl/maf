@@ -73,7 +73,10 @@ textarea.enlace { resize: vertical; margin-top: 8px; display: block; }
   row-gap: 16px;
 }
 .capitulo-fuentes > div:first-child { padding-top: 36px; }
-.capitulo-fuentes .fuentes { grid-area: 1 / 2 / span 2; }
+.capitulo-fuentes .fuentes {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+}
 .detalle-fuente {
   --hilo-fuente: #d7baff;
   --focus: #75ebe4;
@@ -105,14 +108,41 @@ textarea.enlace { resize: vertical; margin-top: 8px; display: block; }
 .cabecera-fuente svg { flex: none; }
 .cabecera-fuente strong {
   font: 650 1.23rem/1.2 var(--serif);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cabecera-fuente span {
   color: var(--hilo-fuente);
   font: 700 .85rem/1.3 var(--font-ui);
+  white-space: nowrap;
 }
-.detalle-fuente p {
+.vista-cita {
   font: 450 1.25rem/1.45 var(--serif);
   margin: 10px 0 0;
+  height: 5lh;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.vista-cita span { display: block; }
+.acciones-cita { min-height: 44px; }
+.acciones-cita button, .dialogo-cita button {
+  min-height: 44px;
+  color: var(--focus);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dialogo-cita {
+  background: var(--indigo) var(--tejido) center / 144px;
+  color: #fff4e0;
+  overflow-wrap: anywhere;
+}
+.capitulo .dialogo-cita h2 { margin-top: 0; }
+.dialogo-cita blockquote {
+  margin: 12px 0;
+  font: 450 1.25rem/1.45 var(--serif);
 }
 .capitulo h2 { margin-top: 22px; text-wrap: balance; }
 .capitulo .dictamen h2 { margin-top: 0; }
@@ -122,6 +152,7 @@ textarea.enlace { resize: vertical; margin-top: 8px; display: block; }
 .comparison p { min-height: 3em; color: var(--muted); margin-top: 16px; }
 .enlace-fuente {
   display: flex;
+  min-height: 49px;
   gap: 0 22px;
   flex-wrap: wrap;
   align-items: center;

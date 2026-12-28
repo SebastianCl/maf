@@ -113,6 +113,47 @@ test("evidencias y ranking conservan la verificación", async ({ page }) => {
   expect(solicitudes).toBe(1);
 });
 
+test("las citas de distinta longitud conservan la altura de la ficha", async ({ page }) => {
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    await enviar(page, "citas-variables");
+    await boton(page, "Explorar las 3 fuentes").click();
+    const detalle = page.locator(".detalle-fuente");
+    await expect(detalle).toBeVisible();
+    const leer = boton(page, "Leer cita completa");
+    const posiciones = () => page.evaluate(() =>
+      [".detalle-fuente", ".enlace-fuente", ".capitulo-fuentes + .capitulo"].map(selector => {
+        const { top, height } = document.querySelector(selector)!.getBoundingClientRect();
+        return [top + scrollY, height];
+      }));
+    await page.evaluate(() => document.fonts.ready);
+    const renglones = await detalle.locator(".vista-cita").evaluate(cita => {
+      const estilo = getComputedStyle(cita);
+      return parseFloat(estilo.height) / parseFloat(estilo.lineHeight);
+    });
+    expect(renglones).toBeCloseTo(5);
+    await expect(leer).toBeHidden();
+    const iniciales = await posiciones();
+    await boton(page, "Fuente siguiente").click();
+    await expect(leer).toBeVisible();
+    expect(await posiciones()).toEqual(iniciales);
+    await leer.click();
+    const dialogo = page.getByRole("dialog", { name: "Cita completa" });
+    await expect(dialogo.locator("blockquote")).toHaveText(
+      "«" + "La biblioteca publica el horario de cada sede y avisa de los cambios por festivos. ".repeat(8).trim() + "»");
+    await page.keyboard.press("Escape");
+    await expect(dialogo).toBeHidden();
+    await expect(leer).toBeFocused();
+    await boton(page, "Fuente siguiente").click();
+    await expect(detalle).toContainText("Esta fuente no incluye una cita.");
+    await expect(leer).toBeHidden();
+    expect(await posiciones()).toEqual(iniciales);
+    await sinDesborde(page);
+    await boton(page, "Volver al resultado").click();
+    await confirmarAccion(page, "Verificar otra noticia");
+  }
+});
+
 test("el donut comparte los colores de las tarjetas en ambas vistas y temas", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await enviar(page, "noticia");
@@ -167,13 +208,13 @@ test("la cabecera y las fuentes conservan su distribución en escritorio y móvi
   const compartir = page.locator(".evidencias").getByRole("button", { name: "Compartir" });
   const indice = page.locator(".evidencias .index");
   const textoFuentes = page.locator(".capitulo-fuentes > div:first-child");
-  const tarjetas = page.locator(".capitulo-fuentes .car-box");
+  const tarjetas = page.locator(".capitulo-fuentes .fuentes");
   const detalle = page.locator(".detalle-fuente");
   const [t, c, i, f, tarjeta, d] = await Promise.all([titulo, compartir, indice, textoFuentes, tarjetas, detalle].map(e => e.boundingBox()));
   expect(c!.x).toBeGreaterThan(t!.x + t!.width);
   expect(Math.abs(c!.y - t!.y)).toBeLessThan(25);
   expect(i!.y - (t!.y + t!.height)).toBeGreaterThan(30);
-  expect(Math.abs(f!.y - tarjeta!.y)).toBeLessThan(60);
+  expect(tarjeta!.y + tarjeta!.height / 2).toBeCloseTo((f!.y + d!.y + d!.height) / 2, 0);
   expect(d!.x).toBe(f!.x);
   expect(d!.x + d!.width).toBeLessThan(tarjeta!.x);
   await page.setViewportSize({ width: 320, height: 850 });
