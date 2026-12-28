@@ -1,0 +1,83 @@
+.consulta .ayuda {
+  color: var(--focus);
+  justify-self: start;
+  margin-top: -8px;
+  font-size: .95rem;
+}
+.ayuda:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.guia {
+  width: min(460px, 94vw);
+  padding: clamp(16px, 4vw, 28px);
+  color: var(--ink);
+  background: var(--paper);
+  border: none;
+  border-radius: 24px;
+  overscroll-behavior: contain;
+}
+.guia::backdrop {
+  background: #140d22ab;
+}
+.guia .cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  z-index: 1;
+}
+.ilustracion-guia {
+  display: grid;
+  place-items: center;
+  height: clamp(100px, 24vh, 184px);
+  background: var(--indigo);
+  color: #fff4e0;
+  border-radius: 16px;
+  outline: 1px dashed var(--oro);
+  outline-offset: -8px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+.ilustracion-guia > * {
+  grid-area: 1 / 1;
+  width: 72%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  outline: none;
+}
+.ilustracion-guia .personaje {
+  padding-top: 16px;
+  object-position: bottom;
+}
+.ilustracion-guia .recorrido {
+  max-width: none;
+  outline: none;
+  padding: 16px 0;
+}
+.guia h2 {
+  font-size: clamp(1.8rem, 5vw, 2.2rem);
+  margin: 14px 0;
+}
+.consulta .guia p {
+  font: 1rem/1.5 var(--font-ui);
+}
+.pasos-guia {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+}
+.pasos-guia .cosido {
+  padding: 12px 20px;
+}
+.pasos-guia button:disabled {
+  visibility: hidden;
+}
+@media (max-width: 380px) {
+  .pasos-guia .cosido svg { display: none; }
+}

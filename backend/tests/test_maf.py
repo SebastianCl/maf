@@ -27,9 +27,9 @@ def test_identidad_maf():
     assert fuentes.DB.name == "maf.db"
 
 
-def test_inicio_sirve_el_html_de_frontend():
+def test_clasica_sirve_el_html_de_frontend():
     ruta = Path(__file__).resolve().parents[2] / "frontend" / "servido" / "index.html"
-    respuesta = TestClient(maf.app).get("/")
+    respuesta = TestClient(maf.app).get("/clasica/")
     assert respuesta.status_code == 200
     assert respuesta.headers["content-type"].startswith("text/html")
     assert respuesta.content == ruta.read_bytes()

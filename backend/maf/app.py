@@ -36,9 +36,15 @@ def tipo_imagen(datos):
     return next((mime for firma, mime in FIRMAS.items() if datos.startswith(firma)), None)
 
 
-@app.get("/")
-async def inicio():
-    return FileResponse(Path(__file__).resolve().parents[2] / "frontend" / "servido" / "index.html")
+if platform == "emscripten":
+    @app.get("/")
+    async def inicio():
+        return FileResponse(Path(__file__).resolve().parents[2] / "frontend" / "servido" / "index.html")
+else:
+    # La compilación de React es local. Wrangler sigue sirviendo frontend/servido.
+    from maf.interfaz import registrar_interfaz
+
+    registrar_interfaz(app)
 
 
 @app.post("/api/verificar")

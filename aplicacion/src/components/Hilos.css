@@ -1,0 +1,19 @@
+.recorrido {
+  width: 100%;
+  background: var(--indigo) var(--tejido) center / 144px;
+  border-radius: 20px;
+  outline: 1px dashed var(--oro);
+  outline-offset: -9px;
+  padding: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hebra {
+    stroke-dasharray: 1;
+    animation: coser 2s ease-in-out infinite alternate;
+  }
+  @keyframes coser {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+}
+

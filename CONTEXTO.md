@@ -29,7 +29,8 @@ consenso ponderado por confiabilidad.
 ## Stack
 
 - Python + **FastAPI** + Uvicorn con SQLite (`backend/maf.db`, fuera de Git), o
-  Cloudflare Workers con D1. Ambos sirven la interfaz de `frontend/servido/`.
+  Cloudflare Workers con D1. FastAPI local sirve la aplicación de `aplicacion/`
+  y mantiene la clásica en `/clasica/`. Cloudflare sirve `frontend/servido/`.
 - `httpx` para llamar a Perplexity, `python-dotenv` para la API key.
 - `pytest` + `fastapi.testclient`. GitHub Actions ejecuta pytest con Python 3.12.
 
@@ -44,7 +45,9 @@ consenso ponderado por confiabilidad.
 | `backend/maf/cache_verificaciones.py` | Reutilización de verificaciones por URL durante una hora. |
 | `backend/migraciones/` | Migraciones D1 y esquema de caché que comparte SQLite. |
 | `backend/tests/` | Pruebas del dominio y de ambos entornos. |
-| `frontend/servido/index.html` | Interfaz de la aplicación. |
+| `backend/maf/interfaz.py` | Rutas de la aplicación compilada y la interfaz clásica, solo para el servidor local. |
+| `aplicacion/src/` | Interfaz operativa independiente. Conserva el resultado en memoria al consultar las evidencias y el ranking. |
+| `frontend/servido/index.html` | Interfaz clásica local y portada de Cloudflare. |
 | `frontend/src/` | [Prototipo editorial](frontend/README.md) independiente. |
 
 ## Lógica de confiabilidad (`fuentes.py`)

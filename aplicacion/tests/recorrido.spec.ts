@@ -1,0 +1,195 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { readFile } from "node:fs/promises";
+
+const enlace = (page: Page) => page.getByRole("textbox", { name: "Enlace de la noticia" });
+const boton = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+async function enviar(page: Page, ruta: string) {
+  await enlace(page).fill("https://medio.example/" + ruta);
+  await boton(page, "Verificar noticia").click();
+}
+async function sinDesborde(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await expect(enlace(page)).toBeVisible();
+});
+
+test("la interfaz clásica usa la misma API y conserva sus controles", async ({ page }) => {
+  const ranking = page.waitForResponse(r => r.url().endsWith("/api/fuentes"));
+  await page.goto("/clasica/");
+  expect((await ranking).ok()).toBe(true);
+  await expect(page.locator("#tabla-ranking")).toBeVisible();
+  await expect(page.locator("#boton")).toBeVisible();
+});
+
+test("el formulario espera al servidor, evita duplicados y permite volver a intentar", async ({ page }) => {
+  let solicitudes = 0;
+  page.on("request", r => { if (r.url().endsWith("/api/verificar")) solicitudes++; });
+  await enlace(page).fill("mal");
+  await boton(page, "Verificar noticia").click();
+  await expect(page.getByRole("alert")).toContainText("enlace completo");
+  expect(solicitudes).toBe(0);
+  await enlace(page).fill("https://medio.example/lenta");
+  await boton(page, "Verificar noticia").dblclick();
+  await expect(page.getByText("Siguiendo el hilo…")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "En disputa" })).toBeVisible({ timeout: 9000 });
+  expect(solicitudes).toBe(1);
+  await boton(page, "Verificar otra noticia").click();
+  await enviar(page, "fallo");
+  await expect(page.getByRole("alert")).toContainText("No pudimos verificar");
+  await expect(enlace(page)).toHaveValue(/fallo/);
+  await enviar(page, "respaldo");
+  await expect(page.getByRole("heading", { name: "Respaldada" })).toBeVisible();
+});
+
+test("cancelar la espera descarta la respuesta tardía", async ({ page }) => {
+  await enviar(page, "lenta-cancelada");
+  await boton(page, "Cancelar").click();
+  await enviar(page, "rechazo");
+  await expect(page.getByRole("heading", { name: "Desmentida" })).toBeVisible();
+  await page.waitForTimeout(3400);
+  await expect(page.getByRole("heading", { name: "Desmentida" })).toBeVisible();
+});
+
+test("evidencias y ranking conservan la verificación", async ({ page }) => {
+  let solicitudes = 0;
+  page.on("request", r => { if (r.url().endsWith("/api/verificar")) solicitudes++; });
+  // El aprendizaje previo puede cambiar los puntajes de la base temporal.
+  const respuesta = page.waitForResponse(r => r.url().endsWith("/api/verificar"));
+  await enviar(page, "noticia");
+  const { consenso } = await (await respuesta).json();
+  await boton(page, "Explorar las 3 fuentes").click();
+  await page.getByRole("link", { name: "Fuentes", exact: true }).click();
+  await expect(page.locator("#fuentes")).toBeFocused();
+  await expect(page.getByText("«Abre desde las nueve.»")).toBeVisible();
+  await expect(page.locator(".valor strong")).toHaveText(
+    consenso.toLocaleString("es-CO", { signDisplay: "exceptZero" }));
+  await boton(page, "Fuente siguiente").click();
+  await expect(page.getByRole("link", { name: "Abrir fuente" })).toHaveAttribute("href", "https://reuters.com/domingos");
+  await page.getByRole("button", { name: /Neutrales/ }).click();
+  await expect(page.locator(".comparison [role=status]")).toHaveText("chequeado.com");
+  await boton(page, "Volver al resultado").click();
+  await boton(page, "Ranking de fuentes").click();
+  await expect(page.getByRole("rowheader", { name: "reuters.com" })).toBeVisible();
+  await boton(page, "Verificar").click();
+  await expect(boton(page, "Explorar las 3 fuentes")).toBeVisible();
+  expect(solicitudes).toBe(1);
+});
+
+test("ranking vacío y error recuperable", async ({page}) => {
+  let intento = 0;
+  await page.route("**/api/fuentes", r => r.fulfill(++intento === 1 ? {status: 503} : {json: []}));
+  await boton(page, "Ranking de fuentes").click();
+  await boton(page, "Volver a cargar").click();
+  await expect(page.getByRole("status")).toContainText("Todavía no hay");
+});
+
+test("Instagram solicita material y permite corregir antes de verificar", async ({page}) => {
+  await enlace(page).fill("https://www.instagram.com/reel/prueba/");
+  await boton(page, "Leer publicación").click();
+  await page.getByLabel("Texto o transcripción").fill("La biblioteca abre los domingos.");
+  await boton(page, "Preparar afirmación").click();
+  const campo = page.getByLabel("Afirmación de Instagram");
+  await expect(campo).toHaveValue("La biblioteca abre los domingos.");
+  await campo.fill("La sede norte abre los domingos.");
+  await boton(page, "Buscar fuentes").click();
+  await expect(page.getByRole("heading", {name: "La sede norte abre los domingos."})).toBeVisible();
+  await expect(page.getByText(/afirmación que editaste/)).toBeVisible();
+});
+
+test("Instagram recupera la entrada si vence la confirmación", async ({page}) => {
+  await enlace(page).fill("https://instagram.com/p/prueba/");
+  await boton(page, "Leer publicación").click();
+  await expect(page.getByLabel("Afirmación de Instagram")).toBeVisible();
+  await page.route("**/api/verificar", r => r.fulfill({ status:410, json:{detail:"Confirmación vencida."} }));
+  await boton(page, "Buscar fuentes").click();
+  await expect(page.getByRole("alert")).toContainText("vencida");
+  await expect(boton(page, "Leer publicación")).toBeVisible();
+});
+
+test("capturas, validación y cambio de noticia", async ({page}) => {
+  await boton(page, "Captura").click();
+  const campo = page.getByLabel("Elegir captura");
+  await campo.setInputFiles({name:"ejemplo.txt", mimeType:"text/plain", buffer:Buffer.from("hola")});
+  await expect(page.getByRole("alert")).toContainText("PNG");
+  await campo.setInputFiles({name:"grande.jpg", mimeType:"image/jpeg", buffer:Buffer.alloc(10485761)});
+  await expect(page.getByRole("alert")).toContainText("10 MB");
+  await campo.setInputFiles("src/assets/maf-figura.webp");
+  await expect(page.getByAltText("Vista previa de la captura")).toBeVisible();
+  await boton(page, "Verificar noticia").click();
+  await expect(page.getByRole("heading", { name:"El museo amplía su horario." })).toBeVisible();
+  await boton(page, "Verificar otra noticia").click();
+  await boton(page, "Enlace").click();
+  await enviar(page, "sin-datos");
+  await expect(page.getByText(/No se encontraron fuentes verificables/)).toContainText("Consenso de MAF · 0");
+  await expect(page.getByText(/Explorar la/)).toHaveCount(0);
+});
+
+test("compartir envía únicamente la ficha seleccionada al navegador", async ({ page }) => {
+  await page.evaluate(() => {
+    navigator.canShare = datos => datos?.files?.[0]?.type === "image/png";
+    navigator.share = async datos => { document.body.dataset.archivo = datos?.files?.[0]?.name; };
+  });
+  await enviar(page,"enviar");
+  await boton(page,"Compartir").click();
+  const dialogo = page.getByRole("dialog");
+  await dialogo.getByRole("radio", { name: /Historia/ }).check({force: true});
+  await dialogo.getByRole("button", { name: "Compartir", exact: true }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-archivo", "maf-historia.png");
+});
+
+test("fichas y texto usan los datos actuales", async ({page, context}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await enviar(page, "compartir");
+  await boton(page, "Compartir").click();
+  const dialogo = page.getByRole("dialog");
+  for (const [formato, alto] of [["Vertical",1350],["Cuadrada",1080],["Historia",1920]] as const) {
+    await dialogo.getByRole("radio",{name:new RegExp(formato)}).check({force:true});
+    const descarga = page.waitForEvent("download");
+    await dialogo.getByText("Descargar PNG").click();
+    const png = await readFile(await (await descarga).path());
+    expect([png.readUInt32BE(16),png.readUInt32BE(20)]).toEqual([1080,alto]);
+    await descarga.then(d => d.saveAs(test.info().outputPath(formato + ".png")));
+  }
+  await boton(page, "Copiar texto con fuentes").click();
+  await expect(dialogo.getByText("Texto copiado")).toBeVisible();
+  const texto = await page.evaluate(() => navigator.clipboard.readText());
+  expect(texto).toContain("En disputa");
+  expect(texto).toContain("https://reuters.com/domingos");
+  expect(texto).not.toContain("Remanso");
+  await page.keyboard.press("Escape");
+  await boton(page, "Verificar otra noticia").click();
+  await enviar(page, "larga");
+  await boton(page, "Compartir").click();
+  await dialogo.getByRole("radio", {name:/Cuadrada/}).check({force:true});
+  await expect(dialogo.getByText("Descargar PNG")).toBeVisible();
+});
+
+for (const ancho of [320, 1280]) {
+  test("teclado, diseño y contraste a " + ancho, async ({page}) => {
+    await page.setViewportSize({width:ancho, height:850});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.keyboard.press("Tab");
+    await expect(page.getByText("Saltar al contenido")).toBeFocused();
+    for (const tema of ["oscuro","claro"]) {
+      await boton(page, "Activar tema " + tema).click();
+      await sinDesborde(page);
+      await page.screenshot({path:test.info().outputPath("portada-"+tema+".png"),fullPage:true});
+      const problemas = (await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations;
+      expect(problemas.map(p => p.id)).toEqual([]);
+    }
+    await enviar(page, "una-fuente");
+    await expect(page.getByText("Sin evidencia suficiente")).toBeVisible();
+    await sinDesborde(page);
+    await boton(page, "Explorar la fuente").click();
+    await expect(page.getByRole("link", {name:"Abrir fuente"})).toBeVisible();
+    await sinDesborde(page);
+    await page.screenshot({path:test.info().outputPath("exploracion.png"),fullPage:true});
+    await boton(page,"Ranking de fuentes").click();
+    await expect(page.getByRole("table")).toBeVisible();
+    await sinDesborde(page);
+  });
+}

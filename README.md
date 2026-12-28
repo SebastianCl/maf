@@ -1,20 +1,56 @@
 # MAF — Mejor Asegurar Fuentes
 Comparte el link o la imagen de una noticia y MAF busca fuentes (vía la Agent API de Perplexity) que la respalden o la desmientan. El veredicto lo decide MAF con su propio puntaje de confiabilidad por dominio, que parte de una semilla de verificadores y se ajusta con cada verificación.
 
-## Backend con FastAPI
+## Cómo abrir MAF en Windows
 
-Desde la raíz del repositorio, con Python 3.12:
+1. Abre el Explorador de archivos con **Windows + E**.
+2. Pega `C:\Dev\Personal\maf` en la barra de direcciones y pulsa **Enter**. Es la carpeta que contiene este README y las carpetas `aplicacion`, `backend` y `frontend`.
+3. Haz doble clic en **`Iniciar-MAF.cmd`**. Si Windows oculta las extensiones, verás **Iniciar-MAF**.
+4. Deja abierta la ventana de la consola. Cuando MAF esté lista se abrirá el navegador. Si no se abre, entra en **http://127.0.0.1:8000/**.
+
+**Para detener MAF**, pulsa **Ctrl + C** en la ventana donde se inició. Cerrar la pestaña del navegador deja el servidor en marcha. Para volver a usar MAF, haz doble clic en el mismo archivo.
+
+### Si prefieres usar una terminal
+
+Elige **una** de estas opciones. Puedes ejecutar el comando desde cualquier carpeta en este equipo.
+
+**PowerShell**
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r backend/requirements.txt
-Copy-Item backend/.env.example backend/.env   # luego pega tu token en PERPLEXITY_API_KEY
-.venv\Scripts\python -m uvicorn --app-dir backend maf.app:app --reload
+& "C:\Dev\Personal\maf\Iniciar-MAF.cmd"
 ```
 
-Abre http://127.0.0.1:8000. La aplicación sirve
-`frontend/servido/index.html`. El [prototipo React](frontend/README.md) se ejecuta
-desde `frontend/`.
+**Git Bash para Windows**
+
+```bash
+bash /c/Dev/Personal/maf/iniciar-maf.sh
+```
+
+Si guardaste el proyecto en otra ubicación, sustituye la ruta por la de tu copia. El archivo de doble clic funciona también al mover la carpeta.
+
+### Primera vez en un equipo nuevo
+
+Instala [Git para Windows](https://git-scm.com/download/win) con Git Bash, Python 3.12 con el lanzador `py` y Node.js 22.13 con npm 10.9 o versiones compatibles. Después abre **Iniciar-MAF.cmd**. El script prepara el entorno de Python, instala las dependencias y compila la interfaz cuando hace falta. El primer inicio necesita Internet y puede tardar unos minutos.
+
+Si falta el archivo de configuración y la clave no está en el entorno, se abrirá el Bloc de notas. Escribe tu clave después de `PERPLEXITY_API_KEY=`, guarda con **Ctrl + S** y cierra el Bloc de notas. Si ya tienes una configuración en `backend/.env` o `.env`, el lanzador la conserva. Las consultas nuevas a Perplexity consumen saldo.
+
+### Si algo falla
+
+- **La ventana muestra un error de Python, Git o npm.** Instala el programa indicado, cierra la ventana y vuelve a abrir el lanzador.
+- **El puerto 8000 está ocupado.** Si MAF ya está abierta, el lanzador la reutiliza. Si otra aplicación usa el puerto, abre Git Bash y ejecuta `MAF_PUERTO=8001 bash /c/Dev/Personal/maf/iniciar-maf.sh`.
+- **MAF abre pero no verifica noticias.** Comprueba Internet y la clave en `backend/.env` o, si ese archivo no existe, en `.env`. Reinicia MAF después de cambiar la clave.
+
+## Uso y datos locales
+
+Abre [MAF](http://127.0.0.1:8000/) para verificar enlaces, capturas o publicaciones
+de Instagram. Puedes explorar las fuentes, consultar el ranking, descargar una
+ficha o copiar el texto con los enlaces. El resultado se conserva al navegar por
+la aplicación y se pierde al recargar la pestaña. Cancelar la espera en el
+navegador puede dejar una consulta en curso en el servidor.
+
+La [interfaz clásica](http://127.0.0.1:8000/clasica/) sigue disponible incluso
+sin compilar React. El [prototipo](frontend/README.md) conserva su propia
+demostración y galería. El Worker sigue usando la interfaz clásica.
 
 SQLite usa `backend/maf.db`. Si ya tienes `maf.db` o `.env` en la raíz, MAF
 seguirá usando cada archivo anterior mientras no exista su equivalente en
@@ -22,11 +58,37 @@ seguirá usando cada archivo anterior mientras no exista su equivalente en
 archivos auxiliares `maf.db-wal`, `maf.db-shm` o `maf.db-journal`, muévelos
 junto a la base.
 
-Para ejecutar las pruebas desde la raíz:
+## Desarrollo y pruebas
+
+Los siguientes pasos son opcionales. Para ejecutar los comandos manualmente, abre PowerShell y sitúate en la carpeta del proyecto. Si el lanzador está activo, detenlo primero con **Ctrl + C**.
 
 ```powershell
-.venv\Scripts\python -m pytest
+Set-Location "C:\Dev\Personal\maf"
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+npm.cmd --prefix aplicacion ci
+npm.cmd --prefix aplicacion run build
+.venv\Scripts\python.exe -m uvicorn --app-dir backend maf.app:app --reload
 ```
+
+El último comando mantiene la consola ocupada. Para ejecutar las pruebas o iniciar Vite, abre otra ventana de PowerShell y ejecuta `Set-Location "C:\Dev\Personal\maf"`.
+
+Con FastAPI en el puerto 8000, `npm.cmd --prefix aplicacion run dev` inicia
+Vite en el puerto 5174 y reenvía las llamadas de `/api/` al backend real.
+Después de cambiar la interfaz, vuelve a compilarla para verla desde FastAPI.
+No edites `aplicacion/dist/`.
+
+Para probar desde la raíz con Chrome o Edge instalado, ejecuta:
+
+```powershell
+.venv\Scripts\python -m pytest backend/tests
+npm.cmd --prefix aplicacion run build
+npm.cmd --prefix aplicacion test
+```
+
+Las pruebas de navegador inician un servidor aislado en un puerto libre, con
+SQLite temporal y respuestas simuladas de Perplexity. Para Edge configura
+`$env:MAF_BROWSER = "msedge"` antes de ejecutar las pruebas.
 
 ## Verificar una publicación de Instagram
 
