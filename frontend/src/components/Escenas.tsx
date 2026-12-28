@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import libreta from "../assets/maf-libreta.webp";
+import mano from "../assets/maf-mano.webp";
 import tejido from "../assets/hilo-escenas.webp";
 import "./Escenas.css";
 
@@ -35,10 +36,17 @@ function Brazo({ ruta }: { ruta: string }) {
 }
 
 function Mano({ posicion }: { posicion: string }) {
+  return <image transform={posicion} href={mano} x="-32.5" y="-27.5" width="65" height="55" />;
+}
+
+// Los puntos transversales siguen la curva de cada cordón.
+function Cordon({ ruta, color, ancho = 7 }: { ruta: string; color: string; ancho?: number }) {
   return (
-    <g transform={posicion} stroke={rosa} fill={rojo}>
-      <path d="M-25 0Q-25-23 3-23Q28-24 28-14Q28-10 23-9Q34-4 26 2Q30 9 22 12Q24 23 4 22Q-25 22-25 0Z" strokeWidth="5" />
-      <path d="M3-11Q12-13 23-9M3 0Q15-2 26 2M1 10Q11 9 22 12" fill="none" strokeWidth="3" />
+    <g fill="none">
+      <path d={ruta} stroke="#250718" strokeWidth={ancho + 3} opacity=".75" />
+      <path d={ruta} stroke={color} strokeWidth={ancho} />
+      <path d={ruta} stroke="#460921" strokeWidth={ancho} strokeLinecap="butt" strokeDasharray=".8 2.5" opacity=".32" />
+      <path d={ruta} stroke="#fff6da" strokeWidth={ancho * .55} strokeLinecap="butt" strokeDasharray="1 2.3" strokeDashoffset="-1" opacity=".34" />
     </g>
   );
 }
@@ -46,9 +54,10 @@ function Mano({ posicion }: { posicion: string }) {
 function Documento({ posicion, color }: { posicion: string; color: string }) {
   return (
     <g transform={posicion}>
-      <rect width="112" height="126" rx="9" fill={crema} stroke={color} strokeWidth="7" />
+      <rect width="112" height="126" rx="9" fill={crema} />
+      <Cordon ruta="M9 0H103Q112 0 112 9V117Q112 126 103 126H9Q0 126 0 117V9Q0 0 9 0Z" color={color} />
       <path d="M10 10H102V116H10Z" fill="none" stroke={azul} strokeWidth="2" strokeDasharray="3 5" />
-      <path d="M23 28H88" stroke={color} strokeWidth="10" />
+      <Cordon ruta="M23 28H88" color={color} ancho={9} />
       <path d="M23 48H90M23 65H74M23 82H90M23 99H60" stroke={azul} strokeWidth="5" />
     </g>
   );
@@ -58,7 +67,8 @@ function Cuaderno({ posicion }: { posicion: string }) {
   return (
     <g transform={posicion} stroke="#ff8208" strokeWidth="8" fill="none">
       <rect width="101" height="122" rx="9" fill={azul} />
-          <path d="M23 22H79L23 98H79M23 22V45M79 98V75" />
+      <Cordon ruta="M23 45V22H79L23 98H79V75M32 38H54L25 77M69 82H49L79 43" color="#ff8208" ancho={6} />
+      <path d="M9 9H92V113H9Z" stroke={oro} strokeWidth="2" strokeDasharray="3 5" />
       {[17, 38, 59, 80, 101].map((y) => (
         <ellipse key={y} cx="0" cy={y} rx="9" ry="4" stroke={agua} strokeWidth="4" fill={azul} />
       ))}
@@ -74,7 +84,8 @@ function Gesto({ escena }: { escena: Escena }) {
           <Brazo ruta="M169 295Q83 393 60 259" />
           <g transform="translate(57 237) rotate(-15)" stroke={rosa} strokeWidth="5" fill={rojo}>
             <path d="M-23 10L-28-25Q-25-38-17-28L-12-10V-41Q-7-54 0-42L2-14L7-43Q15-54 19-39L14-9L24-29Q36-34 34-20L25 4Q44-12 45 3L26 27Q-9 45-23 10Z" />
-            <path d="M1 5Q13 7 18 16" fill="none" strokeWidth="3" />
+            <path d="M-12 1Q6-4 17 15M25 5Q16 8 15 22" fill="none" strokeWidth="3" />
+            <path d="M-15 13L-7 20L3 23" strokeDasharray="1 9" />
           </g>
           <path d="M15 181L5 165M39 171L37 153M64 176L73 161" stroke={oro} strokeWidth="6" />
           <Cuaderno posicion="translate(229 302) rotate(7)" />
@@ -85,11 +96,14 @@ function Gesto({ escena }: { escena: Escena }) {
       return (
         <>
           <path d="M132 306Q190 291 248 315Q302 290 363 306V418Q302 403 248 427Q191 404 132 418Z" fill={crema} stroke={agua} strokeWidth="7"/>
+          <Cordon ruta="M132 306Q190 291 248 315Q302 290 363 306V418Q302 403 248 427Q191 404 132 418Z" color={agua} />
           <path d="M248 319V420" stroke="#bf722d" strokeWidth="4" strokeDasharray="5 6" />
+          <path d="M143 408Q191 397 237 416M259 416Q302 398 352 408" stroke="#ab5521" strokeWidth="2" strokeDasharray="3 5" fill="none" />
           <path d="M156 333Q186 326 226 339M156 353Q179 348 205 354M274 338Q300 327 340 332M274 358Q304 347 340 352M274 378L302 372" fill="none" stroke={azul} strokeWidth="5" />
           <path d="M100 248L119 233L229 371L235 394L212 383Z" fill={rojo} stroke={oro} strokeWidth="5" />
-          <path d="M212 383L230 371M113 245L214 371" stroke={oro} strokeWidth="3" />
-          <Mano posicion="translate(170 332) rotate(-20)" />
+          <path d="M212 383L230 371M108 258L127 244" stroke={oro} strokeWidth="3" />
+          <path d="M123 259L213 372" stroke={oro} strokeWidth="3" strokeDasharray="2 6" />
+          <Mano posicion="translate(169 331) rotate(-38)" />
           <Mano posicion="translate(349 386) scale(-1 1)" />
         </>
       );
@@ -99,12 +113,12 @@ function Gesto({ escena }: { escena: Escena }) {
           <Documento posicion="translate(212 303) rotate(-4)" color="#f67b14" />
           <Mano posicion="translate(319 386) scale(-1 1)" />
           <path d="M207 355L131 414" stroke={azul} strokeWidth="27" />
-          <path d="M207 355L131 414" stroke={oro} strokeWidth="16" />
+          <Cordon ruta="M207 355L131 414" color={oro} ancho={16} />
           <circle cx="237" cy="333" r="51" fill="#ffefd1" stroke={azul} strokeWidth="17" />
-          <circle cx="237" cy="333" r="51" fill="none" stroke={agua} strokeWidth="10" />
+          <Cordon ruta="M237 282a51 51 0 1 1 0 102a51 51 0 1 1 0-102Z" color={agua} ancho={10} />
           <path d="M208 324H264M208 341H247" stroke={azul} strokeWidth="8" />
           <path d="M210 310Q224 294 243 297" stroke="#fff" fill="none" strokeWidth="6" />
-          <Mano posicion="translate(164 388) rotate(25)" />
+          <Mano posicion="translate(164 388) rotate(42)" />
         </>
       );
     case "contraste":
@@ -122,9 +136,11 @@ function Gesto({ escena }: { escena: Escena }) {
           <rect x="132" y="359" width="232" height="53" rx="12" fill={azul} stroke="#f67b14" strokeWidth="7" />
           <path d="M150 386H344" stroke={crema} strokeWidth="15" />
           <path d="M164 374V398M182 374V398M200 374V398" stroke={agua} strokeWidth="6" />
-          <Mano posicion="translate(218 350) rotate(9)" />
-          <Mano posicion="translate(277 350) scale(-1 1) rotate(9)" />
-          <path d="M85 422H411" stroke={oro} strokeWidth="9" />
+          <path d="M214 386H347" stroke="#ad612f" strokeWidth="2" strokeDasharray="4 4" />
+          <Cordon ruta="M144 359H352Q364 359 364 371V400Q364 412 352 412H144Q132 412 132 400V371Q132 359 144 359Z" color="#f67b14" />
+          <Mano posicion="translate(212 349) rotate(-4)" />
+          <Mano posicion="translate(284 349) scale(-1 1) rotate(-4)" />
+          <Cordon ruta="M85 422H411" color={oro} ancho={9} />
         </>
       );
   }

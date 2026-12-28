@@ -53,7 +53,8 @@ El archivo `maf-build.json` registra el contenido exportado. La siguiente export
 | [GlassBubble](src/components/GlassBubble.tsx) | Recurso local, texto alternativo, detalle y parámetros ópticos | Lente WebGL y cinco controles. Sin aceleración queda el aviso legible. La transcripción sobrevive a la falta de imagen. |
 | [BudgetDonut](src/components/BudgetDonut.tsx) | Segmentos con cantidades, selección y función de cambio | El consumidor controla la postura seleccionada. El SVG y la leyenda comparten datos. Se omiten cantidades nulas y se trata el total cero. |
 | [Reporter](src/components/Reporter.tsx) | Variante y descripción opcional | Retrato SVG reutilizable en tres tamaños y contextos editoriales. |
+| [AspectRatio](src/components/AspectRatio.tsx) | Formato seleccionado, callback de cambio y la ficha como `children` | Marco que anima entre tres proporciones de igual área. Selector de radios nativos; la imagen entra con `contain` sin recortar el texto. |
 
 La galería permite alternar entre cinco fuentes, una, ninguna y extractos largos. También simula un aviso ausente. La marca de lectura dura mientras se muestra la noticia. El botón de enlace copia la dirección local sin el fragmento. El tema se inicia con la preferencia del sistema.
 
-[Guía visual y del personaje](docs/visual.md) · [Inventario y licencias](docs/referencias.md) · [Resultados y límites de la validación](docs/validacion.md)
+[Guía visual y del personaje](docs/visual.md) · [Inventario y licencias](docs/referencias.md) · [Resultados y límites de la validación](docs/validacion.md) · [Instalación de AspectRatio](docs/aspect-ratio.md)

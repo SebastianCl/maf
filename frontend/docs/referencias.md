@@ -1,6 +1,6 @@
 # Inventario de referencias y licencias
 
-El material de consulta vive en `docs/design/` en la raíz de MAF. Se revisaron los cuatro Markdown y las seis imágenes. Los originales siguen sin cambios. No se necesitan para instalar, compilar o servir el frontend.
+El material de consulta vive en `docs/design/` en la raíz de MAF. Se revisaron los cinco Markdown y las seis imágenes. Los originales siguen sin cambios. No se necesitan para instalar, compilar o servir el frontend.
 
 ## Personaje definitivo
 
@@ -8,16 +8,17 @@ Sebastián aportó [maf.png](../../docs/design/personaje/maf.png) (832 × 1248 p
 
 Los cuatro motivos de `Insignia.tsx` y el separador `remate.svg` son trazos originales para MAF. `lienzo.webp` es un mosaico sintético transparente de 192 × 192 px, generado con ondas periódicas cruzadas y ruido de baja intensidad. No utiliza recortes de las fotografías de referencia.
 
-`Escenas.tsx` superpone gestos y objetos SVG originales al recorte de la reportera. La textura `hilo-escenas.webp` es un mosaico sintético de 228 × 228 px de puntadas cortas con luz y sombra. Se aplica mediante una máscara para conservar la transparencia de la figura.
+`Escenas.tsx` combina objetos SVG con la mano que sostiene el lápiz en `maf.png`. El recorte `maf-mano.webp` (190, 620, 320, 730) conserva los hilos originales con una máscara de silueta y se muestra a media escala. La mano abierta del saludo es vectorial. `Cordon` superpone puntadas de luz y sombra a los contornos. La textura `hilo-escenas.webp` es un mosaico sintético de 228 × 228 px de puntadas cortas con luz y sombra. Se aplica mediante una máscara para conservar la transparencia de la figura.
 
 ## Bencho
 
-Los cuatro archivos contienen un encargo, TSX y CSS. Los comentarios técnicos de los algoritmos adaptados se conservan en el código. Algunos describen las demos de origen, por ejemplo el presupuesto en dólares y el sonido. La experiencia de MAF usa fuentes ficticias y es silenciosa.
+Los cinco archivos contienen un encargo, TSX y CSS. Los comentarios técnicos de los algoritmos adaptados se conservan en el código. Algunos describen las demos de origen, por ejemplo el presupuesto en dólares y el sonido. La experiencia de MAF usa fuentes ficticias y es silenciosa.
 
 - [x] **ASCII wake.md**. La cabecera pide `ASCIIWake` y el ejemplo exporta `AsciiWake`. Se adoptó el primer nombre. El original incluye lienzo, máscara isométrica, estela térmica y ondas. MAF vincula cuatro nodos y añade pausa fuera de la vista y movimiento reducido.
 - [x] **Budget donut.md**. Gráfico de cinco cantidades fijas con leyenda, perspectiva y `framer-motion`. Los segmentos pasan por propiedades. Se sustituyeron las cantidades monetarias por el recuento de posturas y se evitó la caída inicial.
 - [x] **Carousel.md**. La colección `SHOTS` está vacía. Las fotos quedan excluidas por el autor. Las fichas locales usan iconos, extractos y colores de la edición. La variable adicional `--shadow-rgb` se proporciona localmente. Se conserva la geometría circular y se desactiva el giro continuo.
 - [x] **Glass bubble.md**. La cabecera pide `GlassBubble` y el bloque exporta `LiquidGlass`. El campo `COW` era una cadena vacía. Se usa el [aviso ilustrado](../src/assets/aviso.svg) creado para MAF. Si falla la lente, el lector conserva el texto.
+- [x] **Aspect ratio.md**. La cabecera pide `AspectRatio` y se adoptó ese nombre. El componente es controlado (`formato`, `elegir`) y recibe la imagen de la ficha como `children`; las proporciones salen de `ficha.ts`. El marco anima entre tres formas de igual área y el selector usa radios nativos con `aria-label`. El placeholder `SHEEP` no se copia: la imagen es la vista previa PNG generada. Detalle en la [guía de instalación](aspect-ratio.md).
 - [x] **Avisos**. La [licencia de Bencho](https://github.com/cabralorenzo/bencho/blob/main/LICENSE) identifica a Lorenzo Cabra, © 2026. Se incluyó el [aviso MIT](../public/Bencho-LICENSE.txt) en el frontend y en la salida. No se distribuyen el logotipo ni las fotos de Bencho.
 - [x] **Tipografías y dependencias**. Newsreader y DM Sans se sirven localmente con los textos SIL OFL de sus paquetes. Vite genera `third-party.md` en la compilación para las dependencias incluidas, entre ellas React, Lucide y Framer Motion.
 
