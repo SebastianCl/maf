@@ -1,19 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Share2, X } from "lucide-react";
 import type { Ejemplo } from "./Dictamen";
-import { crearFicha, formatos, type Formato } from "./ficha";
+import { AspectRatio } from "./AspectRatio";
+import { crearFicha, type Formato } from "./ficha";
 import "./Compartir.css";
 
-function VistaPrevia({ ejemplo, imagen }: { ejemplo: Ejemplo; imagen: Promise<File> }) {
-  const [ficha, guardar] = useState<{ archivo: File; url: string }>();
+type Vista = { formato: Formato; imagen: Promise<File> };
+
+function VistaPrevia({ ejemplo, vista, elegir }: {
+  ejemplo: Ejemplo; vista: Vista; elegir: (formato: Formato) => void;
+}) {
+  const { imagen } = vista;
+  const [resultado, guardar] = useState<{ imagen: Promise<File>; archivo: File; url: string }>();
   const [error, avisar] = useState("");
   useEffect(() => {
+    avisar("");
     let cerrada = false;
     let url: string | undefined;
     imagen.then((archivo) => {
       if (cerrada) return;
       url = URL.createObjectURL(archivo);
-      guardar({ archivo, url });
+      guardar({ imagen, archivo, url });
     }).catch(() => {
       if (!cerrada) avisar("No se pudo preparar la ficha. Cierra esta ventana y vuelve a intentarlo.");
     });
@@ -23,9 +30,10 @@ function VistaPrevia({ ejemplo, imagen }: { ejemplo: Ejemplo; imagen: Promise<Fi
     };
   }, [imagen]);
 
-  if (!ficha) return <div className="marco-ficha" role="status">{error || "Preparando la imagen…"}</div>;
+  // Conservamos el marco para animarlo, pero nunca ofrecemos el PNG anterior.
+  const ficha = resultado?.imagen === imagen ? resultado : undefined;
   // El archivo ya está listo al pulsar el botón: compartir requiere un gesto del usuario.
-  const datos = { files: [ficha.archivo] };
+  const datos = ficha && { files: [ficha.archivo] };
   async function enviar() {
     avisar("");
     try {
@@ -37,23 +45,25 @@ function VistaPrevia({ ejemplo, imagen }: { ejemplo: Ejemplo; imagen: Promise<Fi
   }
   return (
     <>
-      <div className="marco-ficha">
-        <img src={ficha.url} alt={`Caso ficticio de El Remanso. ${ejemplo.titulo}. ${ejemplo.texto} Fuentes: ${ejemplo.fuentes}`} />
-      </div>
+      <AspectRatio formato={vista.formato} elegir={elegir}>
+        {ficha ? (
+          <img src={ficha.url} alt={`Caso ficticio de El Remanso. ${ejemplo.titulo}. ${ejemplo.texto} Fuentes: ${ejemplo.fuentes}`} />
+        ) : <span role="status">{error || "Preparando la imagen…"}</span>}
+      </AspectRatio>
       <div className="ficha-acciones">
-        <a href={ficha.url} download={ficha.archivo.name}><Download /> Descargar PNG</a>
-        {typeof navigator.share === "function" && navigator.canShare?.(datos) && (
+        {ficha && <a href={ficha.url} download={ficha.archivo.name}><Download /> Descargar PNG</a>}
+        {datos && typeof navigator.share === "function" && navigator.canShare?.(datos) && (
           <button className="cosido" onClick={enviar}><Share2 /> Compartir</button>
         )}
       </div>
-      {error && <p role="alert">{error}</p>}
+      {ficha && error && <p role="alert">{error}</p>}
     </>
   );
 }
 
 export function Compartir({ ejemplo }: { ejemplo: Ejemplo }) {
   const dialogo = useRef<HTMLDialogElement>(null);
-  const [vista, preparar] = useState<{ formato: Formato; imagen: Promise<File> }>();
+  const [vista, preparar] = useState<Vista>();
   function elegir(formato: Formato) {
     preparar({ formato, imagen: crearFicha(ejemplo, formato) });
   }
@@ -72,19 +82,7 @@ export function Compartir({ ejemplo }: { ejemplo: Ejemplo }) {
           <strong>Ficha de verificación</strong>
           <button aria-label="Cerrar ficha" onClick={() => dialogo.current?.close()}><X /></button>
         </div>
-        {vista && (
-          <>
-            <div className="formatos" role="group" aria-label="Formato de la ficha">
-              {(Object.keys(formatos) as Formato[]).map((id) => (
-                <button key={id} aria-pressed={vista.formato === id}
-                  onClick={() => { if (id !== vista.formato) elegir(id); }}>
-                  {formatos[id].nombre} <span>{formatos[id].proporcion}</span>
-                </button>
-              ))}
-            </div>
-            <VistaPrevia key={vista.formato} ejemplo={ejemplo} imagen={vista.imagen} />
-          </>
-        )}
+        {vista && <VistaPrevia ejemplo={ejemplo} vista={vista} elegir={elegir} />}
       </dialog>
     </>
   );

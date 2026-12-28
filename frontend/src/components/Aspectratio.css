@@ -1,0 +1,111 @@
+/* Aspect ratio · Lorenzo Cabra · MIT. El escenario permanece fijo para
+   que al cambiar de formato el selector no se mueva bajo el puntero. */
+.asp {
+  --asp-ms: 520ms;
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+  font-family: var(--font-ui);
+  container-type: inline-size;
+}
+.asp-stage {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  height: max(180px, min(100dvh - 250px, 145cqw, 550px));
+  background: var(--paper);
+  border-radius: 16px;
+}
+.asp-pic {
+  border-radius: 12px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--rule), 0 4px 12px #140d2214;
+  transition: width var(--asp-ms) cubic-bezier(.22, 1, .36, 1),
+              height var(--asp-ms) cubic-bezier(.22, 1, .36, 1);
+}
+.asp-pic img {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+.asp-pic span {
+  padding: 8px;
+  text-align: center;
+  font-size: .85rem;
+}
+.asp-selector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: .9rem;
+}
+.asp-selector strong { width: 9ch; }
+.asp-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: min(100%, 228px);
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, var(--panel));
+}
+.asp-thumb {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: inherit;
+  background: var(--indigo);
+  box-shadow: inset 0 0 0 1px var(--oro);
+  /* El indicador llega primero: su movimiento anticipa el del marco. */
+  transition: transform calc(var(--asp-ms) * .55) cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+.asp-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  border-radius: inherit;
+  font: 650 .82rem/1.25 var(--font-ui);
+  color: var(--ink);
+  transition: scale 160ms ease;
+}
+.asp-tab input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.asp-tab span {
+  border: 2px solid currentColor;
+  border-radius: 3px;
+}
+.asp-tab:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.asp-tab:hover { color: var(--focus); }
+.asp-tab:has(:checked) { color: #fff4e0; }
+.asp-tab:has(:checked) span { color: var(--oro); }
+.asp-tab:active { scale: .96; }
+@container (width < 325px) {
+  .asp-selector { flex-direction: column; gap: 6px; }
+  .asp-selector strong { width: auto; }
+  .asp-stage { height: max(180px, min(100dvh - 330px, 155cqw)); }
+}
+@media (forced-colors: active) {
+  .asp-tab:has(:checked) { border: 2px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asp-pic, .asp-thumb, .asp-tab { transition: none; }
+  .asp-tab:active { scale: 1; }
+}

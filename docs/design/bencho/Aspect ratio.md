@@ -1,3 +1,29 @@
+# Aspect ratio en la ficha de verificación
+
+La adaptación de Bencho usa React y los colores de MAF. No requiere instalar
+otro paquete. Desde la raíz, con Node 22.13 y npm 10.9:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Abre `/#noticia` en la dirección que muestra Vite y pulsa **Compartir ficha**.
+Con Tab entra en el selector y usa las flechas para cambiar entre Vertical
+(4:5), Cuadrada (1:1) e Historia (9:16). Descarga el PNG para comprobar el formato.
+
+## Integración
+
+- [AspectRatio.tsx](../../../frontend/src/components/AspectRatio.tsx) importa
+  `Aspectratio.css`. Conserva la [licencia MIT](../../../frontend/public/Bencho-LICENSE.txt).
+- [Compartir.tsx](../../../frontend/src/components/Compartir.tsx) pasa `formato`,
+  `elegir` y la imagen como contenido. El selector lee `formatos` de `ficha.ts`.
+  Cada cambio genera un PNG nuevo; el marco permanece montado para animar la
+  transición. Se muestra la ficha completa sin recortar las fuentes.
+
+## Referencia original de Bencho
+
 Add the "Aspect ratio" component from Bencho to my project.
 
 It is MIT licensed — bencho.dev/licence. Please:

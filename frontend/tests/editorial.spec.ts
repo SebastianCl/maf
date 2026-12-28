@@ -274,9 +274,11 @@ test("El formato elegido coincide con las dimensiones del PNG descargado", async
   await page.getByRole("button", { name: "Compartir ficha" }).click();
   const ficha = page.getByRole("dialog", { name: "Ficha de verificación" });
   for (const [nombre, alto] of [["Cuadrada", 1080], ["Historia", 1920], ["Vertical", 1350]] as const) {
-    const opcion = ficha.getByRole("button", { name: new RegExp(nombre) });
-    await opcion.click();
-    await expect(opcion).toHaveAttribute("aria-pressed", "true");
+    const opcion = ficha.getByRole("radio", { name: new RegExp(nombre) });
+    if (nombre === "Cuadrada") await opcion.click();
+    else await ficha.getByRole("radio", { checked: true }).press("ArrowRight");
+    await expect(opcion).toBeChecked();
+    await expect(opcion).toBeFocused();
     await expect(ficha.getByRole("img")).toHaveJSProperty("naturalHeight", alto);
     const descarga = page.waitForEvent("download");
     await ficha.getByText("Descargar PNG").click();
