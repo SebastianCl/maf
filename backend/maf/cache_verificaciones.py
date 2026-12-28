@@ -33,9 +33,13 @@ class Reserva:
     token: str
 
 
+def clave_de(identificador):
+    return sha256(identificador.encode()).hexdigest()
+
+
 async def buscar_o_reservar(ejecutar, identificador):
     """Devuelve el resultado vigente o la reserva para consultar al proveedor."""
-    clave = sha256(identificador.encode()).hexdigest()
+    clave = clave_de(identificador)
     for espera in ESPERAS:
         if espera:
             await asyncio.sleep(espera)
@@ -86,7 +90,9 @@ def publicar(reserva, resultado):
 @cache
 def esquema_local():
     migraciones = Path(__file__).resolve().parents[1] / "migraciones"
-    return (migraciones / "0002_cache_verificaciones.sql").read_text(encoding="utf-8")
+    return "\n".join((migraciones / nombre).read_text(encoding="utf-8") for nombre in (
+        "0002_cache_verificaciones.sql", "0003_verificaciones_web.sql",
+    ))
 
 
 def ejecutar_local(ruta, consulta, parametros):

@@ -42,6 +42,7 @@ if platform == "emscripten":
         return FileResponse(Path(__file__).resolve().parents[2] / "frontend" / "servido" / "index.html")
 else:
     # La compilación de React es local. Wrangler sigue sirviendo frontend/servido.
+    from maf import verificaciones_web
     from maf.interfaz import registrar_interfaz
 
     registrar_interfaz(app)
@@ -51,6 +52,7 @@ else:
 async def verificar(
     peticion: Request, url: str = Form(""), imagen: UploadFile | None = File(None),
     texto: str = Form(""), afirmacion: str = Form(""), confirmacion: str = Form(""),
+    historial: bool = Form(False), revision: str = Form("", max_length=80),
 ):
     url = url.strip()
     url_instagram = None
@@ -81,6 +83,8 @@ async def verificar(
         return await verificar_instagram(entorno, url_instagram, texto, imagen, afirmacion, confirmacion)
     if texto or afirmacion or confirmacion:
         raise HTTPException(400, "El texto y la confirmación requieren un enlace de Instagram.")
+    if historial and url and entorno is None and platform != "emscripten":
+        return await resolver_web_local(url, revision)
     return await resolver_verificacion(entorno, args, url or None)
 
 
@@ -167,11 +171,33 @@ async def resolver_verificacion(entorno, args, clave_cache):
         return await consultar_y_completar(entorno, args, reserva)
     except Exception:
         if reserva is not None:
-            try:
-                await ejecutar(cache_verificaciones.LIBERAR, reserva.clave, reserva.token)
-            except Exception:
-                log.exception("No se pudo liberar la reserva de la verificación")
+            await liberar_reserva(entorno, reserva)
         raise
+
+
+async def resolver_web_local(url, revision):
+    guardado, reserva = await verificaciones_web.buscar_o_reservar(url, revision)
+    if guardado is not None:
+        return guardado
+    if reserva is None:
+        raise HTTPException(409, "Ya se está verificando este enlace. Intenta de nuevo en unos momentos.")
+
+    try:
+        resultado, votos = await consultar_y_calificar(None, {"url": url})
+        publicado = await run_in_threadpool(verificaciones_web.publicar, reserva, resultado, votos)
+        if publicado is None:
+            raise HTTPException(409, "La consulta perdió su reserva. Vuelve a cargar el resultado del enlace.")
+        return publicado
+    except Exception:
+        await liberar_reserva(None, reserva)
+        raise
+
+
+async def liberar_reserva(entorno, reserva):
+    try:
+        await consultar_cache(entorno, cache_verificaciones.LIBERAR, reserva.clave, reserva.token)
+    except Exception:
+        log.exception("No se pudo liberar la reserva de la verificación")
 
 
 async def consultar_cache(entorno, consulta, *parametros):
@@ -180,7 +206,7 @@ async def consultar_cache(entorno, consulta, *parametros):
     return await entorno.FUENTES.prepare(consulta).bind(*parametros).raw()
 
 
-async def consultar_y_completar(entorno, args, reserva):
+async def consultar_y_calificar(entorno, args):
     try:
         resultado = await consultar_proveedor(entorno, **args)
     except verificador.ErrorVerificacion as e:
@@ -196,7 +222,11 @@ async def consultar_y_completar(entorno, args, reserva):
         else:
             resultado = ampliado
             votos = await calificar_resultado(entorno, resultado)
+    return resultado, votos
 
+
+async def consultar_y_completar(entorno, args, reserva):
+    resultado, votos = await consultar_y_calificar(entorno, args)
     cambios = list(fuentes.cambios_resultado(resultado, votos, reserva))
     if cambios:
         if entorno is None:

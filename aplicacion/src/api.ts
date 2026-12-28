@@ -9,6 +9,8 @@ export interface Fuente {
 export interface Resultado {
   estado?: "verificado";
   procedencia?: "enlace" | "material_aportado" | "editada";
+  revision?: string;
+  fecha_analisis?: string;
   afirmacion: string;
   resumen: string;
   veredicto: string;

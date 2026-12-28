@@ -1,0 +1,78 @@
+.historial {
+  padding-block: clamp(36px, 7vw, 86px);
+  min-height: 52vh;
+  max-width: 880px;
+}
+
+.historial h1 {
+  font-size: clamp(2.6rem, 6vw, 5rem);
+  font-weight: 570;
+}
+
+.historial h1 em {
+  color: var(--accent);
+}
+
+.historial > p, .historial-abrir small {
+  color: var(--muted);
+}
+
+.historial-vacio, .aviso-historial {
+  margin-block: 24px;
+  padding: 16px 20px;
+  background-color: var(--panel);
+  border: 1px solid var(--rule);
+}
+
+.historial-lista {
+  list-style: none;
+  padding: 0;
+  margin: 32px 0 0;
+  border-top: 1px solid var(--rule);
+}
+
+.historial-fila {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.historial-abrir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 8px;
+}
+
+.historial-abrir:hover, .historial summary:hover {
+  color: var(--accent);
+}
+
+.historial-abrir strong {
+  display: block;
+  font: 600 clamp(1.3rem, 3vw, 1.8rem)/1.16 var(--serif);
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.historial-abrir svg {
+  flex: none;
+}
+
+.historial details {
+  padding-inline: 8px;
+}
+
+.historial summary {
+  cursor: pointer;
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+}
+
+.historial details ul {
+  padding-inline-start: 20px;
+  margin-block: 0 12px;
+}

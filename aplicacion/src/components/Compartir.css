@@ -52,3 +52,5 @@
   font: 1rem/1.4 var(--font-ui);
   margin-top: 12px;
 }
+.confirmacion-noticia.ficha { padding: 24px; }
+.confirmacion-noticia h2 { font-size: clamp(1.85rem, 6vw, 2.6rem); }

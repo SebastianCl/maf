@@ -259,6 +259,16 @@ footer a:hover,
 @media (max-width: 600px) {
   .bar {
     min-height: 66px;
+    flex-wrap: wrap;
+  }
+  .bar nav {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .bar .theme {
+    margin-left: auto;
   }
   .bar nav button {
     font-size: 0.875rem;
@@ -277,7 +287,6 @@ footer a:hover,
     height: auto;
   }
   .bar .theme {
-    margin-left: 12px;
     padding-left: 8px;
     width: 46px;
   }
@@ -294,9 +303,6 @@ footer a:hover,
   }
   .bar nav {
     gap: 10px;
-  }
-  .bar .theme {
-    margin-left: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

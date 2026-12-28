@@ -354,6 +354,88 @@ def test_cache_revierte_aprendizaje_si_no_puede_guardar_el_resultado(conn, monke
     assert fila(conn, "medio-nuevo.cl")[1:] == (1, 1)
 
 
+def test_historial_web_reutiliza_actualiza_y_aprende_solo_una_vez(conn, monkeypatch):
+    llamadas = []
+
+    def consultar(url, *, esfuerzo=verificador.ESFUERZO):
+        llamadas.append(esfuerzo)
+        if len(llamadas) == 4:
+            raise verificador.ErrorVerificacion("Fallo simulado")
+        evidencia = [] if len(llamadas) <= 2 else [
+            {"url": "https://chequeado.com/a", "postura": "respalda"},
+            {"url": "https://medio-nuevo.cl/a", "postura": "respalda"},
+        ]
+        return {"afirmacion": "A", "resumen": str(len(llamadas)), "fuentes": evidencia}
+
+    monkeypatch.setattr(verificador, "verificar", consultar)
+    enlace = {"url": "https://noticia.cl/historial", "historial": "true"}
+    inicial = cliente.post("/api/verificar", data=enlace).json()
+    assert inicial["veredicto"] == fuentes.SIN_EVIDENCIA
+    assert fila(conn, "medio-nuevo.cl") is None
+    viejo = json.dumps({**inicial, "fecha_analisis": "2025-01-01T00:00:00+00:00"})
+    with conn:
+        conn.execute("UPDATE verificaciones_web SET respuesta = ?", (viejo,))
+
+    assert cliente.post("/api/verificar", data=enlace).json() == json.loads(viejo)
+    segundo = cliente.post("/api/verificar", data={**enlace, "revision": inicial["revision"]}).json()
+    assert segundo["veredicto"] == "Respaldada"
+    assert segundo["revision"] != inicial["revision"]
+    assert fila(conn, "medio-nuevo.cl")[1:] == (1, 1)
+
+    ref = {**enlace, "revision": segundo["revision"]}
+    assert cliente.post("/api/verificar", data=ref).status_code == 502
+    assert cliente.post("/api/verificar", data=enlace).json() == segundo
+    tercero = cliente.post("/api/verificar", data=ref).json()
+    assert tercero["resumen"] == "5"
+    assert cliente.post("/api/verificar", data=ref).json() == tercero
+    assert llamadas == ["low", "medium", "low", "low", "low"]
+    assert fila(conn, "medio-nuevo.cl")[1:] == (1, 1)
+
+
+def test_historial_web_coordina_dos_actualizaciones_de_la_misma_revision(conn, monkeypatch):
+    llamadas = []
+    en_curso, esperando, completar = Event(), Event(), Event()
+    leer = maf.verificaciones_web.leer_o_reservar
+
+    def observar(*args):
+        respuesta = leer(*args)
+        if respuesta == (None, None):
+            esperando.set()
+        return respuesta
+
+    def consultar(url):
+        llamadas.append(url)
+        if len(llamadas) > 1:
+            en_curso.set()
+            assert completar.wait(5)
+        return {"afirmacion": "A", "resumen": str(len(llamadas)), "fuentes": [
+            {"url": "https://chequeado.com/a", "postura": "respalda"},
+            {"url": "https://medio-nuevo.cl/a", "postura": "respalda"},
+        ]}
+
+    monkeypatch.setattr(verificador, "verificar", consultar)
+    monkeypatch.setattr(maf.verificaciones_web, "leer_o_reservar", observar)
+    enlace = {"url": "https://noticia.cl/actualizar", "historial": "true"}
+    original = cliente.post("/api/verificar", data=enlace).json()
+    actualizar = {**enlace, "revision": original["revision"]}
+    with ThreadPoolExecutor(max_workers=2) as solicitudes:
+        primera = solicitudes.submit(cliente.post, "/api/verificar", data=actualizar)
+        try:
+            assert en_curso.wait(5)
+            segunda = solicitudes.submit(cliente.post, "/api/verificar", data=actualizar)
+            assert esperando.wait(5)
+            assert cliente.post("/api/verificar", data=enlace).json() == original
+        finally:
+            completar.set()
+        respuestas = [primera.result(timeout=5), segunda.result(timeout=5)]
+
+    assert [r.status_code for r in respuestas] == [200, 200]
+    assert respuestas[0].json() == respuestas[1].json()
+    assert respuestas[0].json()["resumen"] == "2"
+    assert llamadas == [enlace["url"]] * 2
+    assert fila(conn, "medio-nuevo.cl")[1:] == (1, 1)
+
+
 def test_sin_api_key(monkeypatch):
     monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
     with pytest.raises(verificador.ErrorVerificacion, match="PERPLEXITY_API_KEY"):

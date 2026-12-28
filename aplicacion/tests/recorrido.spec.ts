@@ -4,6 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const enlace = (page: Page) => page.getByRole("textbox", { name: "Enlace de la noticia" });
 const boton = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+async function confirmarAccion(page: Page, nombre: string) {
+  await boton(page, nombre).click();
+  await page.getByRole("dialog").getByRole("button", { name: nombre, exact: true }).click();
+}
 async function enviar(page: Page, ruta: string) {
   await enlace(page).fill("https://medio.example/" + ruta);
   await boton(page, "Verificar noticia").click();
@@ -38,6 +42,9 @@ test("el formulario espera al servidor, evita duplicados y permite volver a inte
   await expect(page.getByRole("heading", { name: "En disputa" })).toBeVisible({ timeout: 9000 });
   expect(solicitudes).toBe(1);
   await boton(page, "Verificar otra noticia").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("heading", { name: "En disputa" })).toBeVisible();
+  await confirmarAccion(page, "Verificar otra noticia");
   await enviar(page, "fallo");
   await expect(page.getByRole("alert")).toContainText("No pudimos verificar");
   await expect(enlace(page)).toHaveValue(/fallo/);
@@ -69,7 +76,7 @@ test("el veredicto precede a una noticia extensa en escritorio y móvil", async 
     await expect(boton(page, "Explorar las 3 fuentes")).toBeVisible();
     await expect(boton(page, "Compartir")).toBeVisible();
     await sinDesborde(page);
-    await boton(page, "Verificar otra noticia").click();
+    await confirmarAccion(page, "Verificar otra noticia");
   }
 });
 
@@ -187,6 +194,60 @@ test("ranking vacío y error recuperable", async ({page}) => {
   await expect(page.getByRole("status")).toContainText("Todavía no hay");
 });
 
+test("el historial recupera el análisis original y agrupa sus revisiones", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 320, height: 850 });
+  let consultas = 0;
+  page.on("request", r => { if (r.url().endsWith("/api/verificar")) consultas++; });
+  const esperarResultado = () => page.waitForResponse(r => r.url().endsWith("/api/verificar"));
+  const inicial = esperarResultado();
+  await enviar(page, "historial-respaldo");
+  const primero = await (await inicial).json();
+  await expect(page.locator(".resultado time")).toHaveAttribute("datetime", primero.fecha_analisis);
+
+  await boton(page, "Mis verificaciones").click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Mis verificaciones" })).toBeVisible();
+  await sinDesborde(page);
+  const fila = page.locator(".historial-fila");
+  await expect(fila).toHaveCount(1);
+  await fila.getByRole("button").click();
+  await boton(page, "Explorar las 3 fuentes").click();
+  await expect(page.locator(".detalle-fuente")).toContainText("Abre desde las nueve.");
+  await boton(page, "Volver al resultado").click();
+  expect(consultas).toBe(1);
+
+  const otraVentana = await browser.newPage({ baseURL: new URL(page.url()).origin });
+  try {
+    await otraVentana.goto("/#historial");
+    await expect(otraVentana.getByText("Las noticias que verifiques aparecerán aquí.")).toBeVisible();
+    await boton(otraVentana, "Verificar").click();
+    const guardado = otraVentana.waitForResponse(r => r.url().endsWith("/api/verificar"));
+    await enviar(otraVentana, "historial-respaldo");
+    expect(await (await guardado).json()).toEqual(primero);
+  } finally {
+    await otraVentana.close();
+  }
+
+  await boton(page, "Verificar de nuevo").click();
+  await expect(page.getByRole("dialog", { name: "¿Verificar de nuevo?" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.locator(".resultado time")).toHaveAttribute("datetime", primero.fecha_analisis);
+  expect(consultas).toBe(1);
+
+  const nuevo = esperarResultado();
+  await confirmarAccion(page, "Verificar de nuevo");
+  const segundo = await (await nuevo).json();
+  expect(segundo.revision).not.toBe(primero.revision);
+  await expect(page.locator(".resultado time")).toHaveAttribute("datetime", segundo.fecha_analisis);
+  await boton(page, "Volver a mis verificaciones").click();
+  await expect(fila).toHaveCount(1);
+  await fila.getByText("Análisis anteriores (1)").click();
+  await fila.locator("details").getByRole("button").click();
+  await expect(page.locator(".resultado time")).toHaveAttribute("datetime", primero.fecha_analisis);
+  expect(consultas).toBe(2);
+});
+
 test("Instagram solicita material y permite corregir antes de verificar", async ({page}) => {
   await enlace(page).fill("https://www.instagram.com/reel/prueba/");
   await boton(page, "Leer publicación").click();
@@ -221,7 +282,7 @@ test("capturas, validación y cambio de noticia", async ({page}) => {
   await expect(page.getByAltText("Vista previa de la captura")).toBeVisible();
   await boton(page, "Verificar noticia").click();
   await expect(page.getByText("El museo amplía su horario.")).toBeVisible();
-  await boton(page, "Verificar otra noticia").click();
+  await confirmarAccion(page, "Verificar otra noticia");
   await boton(page, "Enlace").click();
   await enviar(page, "sin-datos");
   await expect(page.getByText(/No se encontraron fuentes verificables/)).toContainText("Consenso de MAF · 0");
@@ -261,7 +322,7 @@ test("fichas y texto usan los datos actuales", async ({page, context}) => {
   expect(texto).toContain("https://reuters.com/domingos");
   expect(texto).not.toContain("Remanso");
   await page.keyboard.press("Escape");
-  await boton(page, "Verificar otra noticia").click();
+  await confirmarAccion(page, "Verificar otra noticia");
   await enviar(page, "larga");
   await boton(page, "Compartir").click();
   await dialogo.getByRole("radio", {name:/Cuadrada/}).check({force:true});

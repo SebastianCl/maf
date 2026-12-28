@@ -44,9 +44,17 @@ Si falta el archivo de configuración y la clave no está en el entorno, se abri
 
 Abre [MAF](http://127.0.0.1:8000/) para verificar enlaces, capturas o publicaciones
 de Instagram. Puedes explorar las fuentes, consultar el ranking, descargar una
-ficha o copiar el texto con los enlaces. El resultado se conserva al navegar por
-la aplicación y se pierde al recargar la pestaña. Cancelar la espera en el
-navegador puede dejar una consulta en curso en el servidor.
+ficha o copiar el texto con los enlaces. En **Mis verificaciones** puedes abrir
+los análisis vistos en este navegador, incluso después de recargar la página.
+Cada enlace web tiene una fila y los análisis anteriores se pueden abrir por
+fecha. El historial empieza a llenarse al usar la función y guarda el resultado
+de las capturas sin guardar los archivos. Cancelar la espera en el navegador
+puede dejar una consulta en curso en el servidor.
+
+En la aplicación React, MAF guarda en SQLite el último análisis de cada enlace
+web y lo reutiliza sin vencimiento automático. **Verificar de nuevo** consulta
+evidencia actual y conserva el último análisis si falla. Cada enlace puede
+aportar al ranking una vez desde que se registra con este sistema.
 
 La [interfaz clásica](http://127.0.0.1:8000/clasica/) sigue disponible incluso
 sin compilar React. El [prototipo](frontend/README.md) conserva su propia
@@ -103,10 +111,11 @@ captura o transcripción permite comprobar lo que dice sin confirmar quién
 publicó el contenido. La cobertura de lectura automática depende de lo que
 Perplexity pueda recuperar.
 
-MAF guarda el resultado de cada enlace durante una hora. Si vuelves a verificar la
-misma URL en ese plazo, reutiliza el veredicto y las fuentes consultadas. La caché
-se guarda en SQLite con Uvicorn y en D1 con Cloudflare Workers. Para Instagram,
-el resultado también depende de la afirmación que se confirmó.
+MAF guarda durante una hora el resultado de la búsqueda de fuentes para una
+publicación de Instagram y su afirmación confirmada. La lectura inicial de la
+publicación y la confirmación siguen siendo pasos distintos. La interfaz clásica
+también reutiliza durante una hora los enlaces web repetidos. Esta caché se
+guarda en SQLite con Uvicorn y en D1 con Cloudflare Workers.
 
 Cada verificación nueva comienza con `effort: low`. MAF consulta con `medium` una
 sola vez si el primer veredicto es «Sin evidencia suficiente». Si la segunda

@@ -6,6 +6,7 @@ import { Recorrido } from "./components/Hilos";
 import { Personaje } from "./components/Personaje";
 import { Compartir } from "./components/Compartir";
 import { verificar, enlaceWeb, ErrorConsulta, type PasoInstagram, type Resultado } from "./api";
+import { mostrarFecha, type EntradaHistorial } from "./historial";
 import { silueta } from "./silueta";
 
 const procedencias = {
@@ -39,12 +40,15 @@ function Captura({ archivo, elegir }: { archivo?: File; elegir: (f?: File) => vo
 }
 
 type Propiedades = {
-  resultado?: Resultado;
-  guardar: (r?: Resultado) => void;
+  entrada?: EntradaHistorial;
+  guardar: (resultado?: Resultado, url?: string) => void;
   explorar: () => void;
+  actualizarEnlace: boolean;
+  volverHistorial?: () => void;
 };
 
-export function Portada({ resultado, guardar, explorar }: Propiedades) {
+export function Portada({ entrada, guardar, explorar, actualizarEnlace, volverHistorial }: Propiedades) {
+  const resultado = entrada?.resultado;
   const [modo, cambiar] = useState<"enlace" | "captura">("enlace");
   const [url, escribir] = useState("");
   const [archivo, seleccionar] = useState<File>();
@@ -55,6 +59,8 @@ export function Portada({ resultado, guardar, explorar }: Propiedades) {
   const [esperando, esperar] = useState(false);
   const solicitud = useRef<AbortController | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [confirmacion, pedirConfirmacion] = useState<"actualizar" | "otra">("actualizar");
   const iniciado = useRef(false);
   const captura = modo === "captura";
   const enlace = url.trim();
@@ -99,6 +105,7 @@ export function Portada({ resultado, guardar, explorar }: Propiedades) {
     if (!captura) {
       if (!enlaceWeb(enlace)) return avisar("Escribe un enlace completo que empiece por https:// o http://.");
       datos.set("url", enlace);
+      if (!instagram) datos.set("historial", "true");
     }
     if (paso?.estado === "requiere_confirmacion") {
       if (!afirmacion.trim()) return avisar("Escribe la afirmación que quieres verificar.");
@@ -111,6 +118,25 @@ export function Portada({ resultado, guardar, explorar }: Propiedades) {
       if (paso && texto.trim()) datos.set("texto", texto.trim());
     }
 
+    await consultar(datos, captura ? undefined : enlace);
+  }
+
+  function actualizar() {
+    if (!entrada?.url || !resultado?.revision) return;
+    const datos = new FormData();
+    datos.set("url", entrada.url);
+    datos.set("historial", "true");
+    datos.set("revision", resultado.revision);
+    void consultar(datos, entrada.url);
+  }
+
+  function confirmar(accion: "actualizar" | "otra") {
+    pedirConfirmacion(accion);
+    dialogo.current?.showModal();
+  }
+
+  async function consultar(datos: FormData, origen?: string) {
+    if (solicitud.current) return;
     const control = new AbortController();
     solicitud.current = control;
     iniciado.current = true;
@@ -124,7 +150,7 @@ export function Portada({ resultado, guardar, explorar }: Propiedades) {
         preparar(respuesta);
         editar(respuesta.afirmacion);
       } else {
-        guardar(respuesta);
+        guardar(respuesta, origen);
         limpiar();
         escribir("");
       }
@@ -168,13 +194,17 @@ export function Portada({ resultado, guardar, explorar }: Propiedades) {
       <small>Si cancelas, la consulta ya enviada puede continuar en el servidor.</small>
     </div> : resultado ? <div className="consulta resultado">
       <Dictamen {...resultado} />
+      {entrada && <small>{resultado.fecha_analisis ? "Fecha del análisis" : "Guardada en el historial"} · <time dateTime={entrada.fecha}>{mostrarFecha(entrada.fecha)}</time></small>}
       {resultado.procedencia && <small>{procedencias[resultado.procedencia]}</small>}
+      {error && <p role="alert">{error}</p>}
       {cantidad ? <button className="cosido" onClick={explorar}>
         {cantidad === 1 ? "Explorar la fuente" : "Explorar las " + cantidad + " fuentes"} <ArrowRight />
       </button> : <p>No se encontraron fuentes verificables. Consenso de MAF · {resultado.consenso}</p>}
       <div className="acciones-resultado">
         <Compartir resultado={resultado} />
-        <button className="secundaria" onClick={() => guardar()}>Verificar otra noticia</button>
+        {actualizarEnlace && <button className="secundaria" onClick={() => confirmar("actualizar")}>Verificar de nuevo</button>}
+        <button className="secundaria" onClick={() => confirmar("otra")}>Verificar otra noticia</button>
+        {volverHistorial && <button className="secundaria" onClick={volverHistorial}>Volver a mis verificaciones</button>}
       </div>
     </div> : <form className="consulta" noValidate onSubmit={investigar} onInput={() => avisar("")}>
       {!paso && <>
@@ -211,6 +241,21 @@ export function Portada({ resultado, guardar, explorar }: Propiedades) {
       {paso ? <button type="button" className="secundaria" onClick={limpiar}>Volver al enlace</button> :
         <><small>MAF consulta a Perplexity. Las consultas nuevas consumen saldo.</small><Guia /></>}
     </form>}
+    <dialog className="ficha confirmacion-noticia" ref={dialogo}
+      aria-labelledby="titulo-confirmacion" aria-describedby="texto-confirmacion">
+      <h2 id="titulo-confirmacion">{confirmacion === "actualizar" ? "¿Verificar de nuevo?" : "¿Verificar otra noticia?"}</h2>
+      <p id="texto-confirmacion">{confirmacion === "actualizar"
+        ? "MAF buscará evidencia actual en Perplexity. Esta consulta consume saldo."
+        : "Volverás al formulario. Puedes recuperar este resultado desde Mis verificaciones."}</p>
+      <form method="dialog" className="ficha-acciones">
+        <button className="secundaria" autoFocus>Cancelar</button>
+        <button type="button" className="cosido" onClick={() => {
+          dialogo.current?.close();
+          if (confirmacion === "actualizar") actualizar();
+          else guardar();
+        }}>{confirmacion === "actualizar" ? "Verificar de nuevo" : "Verificar otra noticia"}</button>
+      </form>
+    </dialog>
     {resultado && resultado.afirmacion && <section className="afirmacion-resultado" aria-labelledby="titulo-afirmacion">
       <h2 id="titulo-afirmacion">Noticia analizada</h2>
       <p>{resultado.afirmacion}</p>
