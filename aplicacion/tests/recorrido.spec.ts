@@ -98,6 +98,41 @@ test("evidencias y ranking conservan la verificación", async ({ page }) => {
   expect(solicitudes).toBe(1);
 });
 
+test("la evidencia comienza sin repetir la noticia ni la ficha del resultado", async ({ page }) => {
+  await enviar(page, "larga");
+  await boton(page, "Explorar las 3 fuentes").click();
+  const evidencia = page.locator(".evidencias");
+  await expect(evidencia.getByRole("heading", { name: "Evidencia de la verificación" })).toBeVisible();
+  await expect(evidencia.getByText(/La biblioteca abrirá también/)).toHaveCount(0);
+  await expect(evidencia.locator(".dictamen")).toHaveCount(0);
+  await expect(evidencia.getByRole("button", { name: "Compartir" })).toBeVisible();
+  await expect(evidencia.getByRole("link", { name: "Fuentes", exact: true })).toBeVisible();
+  await boton(page, "Volver al resultado").click();
+  await expect(page.locator(".afirmacion-resultado")).toContainText("La biblioteca abrirá también");
+  await expect(page.locator(".resultado .dictamen")).toBeVisible();
+});
+
+test("la cabecera y las fuentes conservan su distribución en escritorio y móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await enviar(page, "noticia");
+  await boton(page, "Explorar las 3 fuentes").click();
+  const titulo = page.getByRole("heading", { name: "Evidencia de la verificación" });
+  const compartir = page.locator(".evidencias").getByRole("button", { name: "Compartir" });
+  const indice = page.locator(".evidencias .index");
+  const textoFuentes = page.locator(".capitulo-fuentes > div:first-child");
+  const tarjetas = page.locator(".capitulo-fuentes .car-box");
+  const [t, c, i, f, tarjeta] = await Promise.all([titulo, compartir, indice, textoFuentes, tarjetas].map(e => e.boundingBox()));
+  expect(c!.x).toBeGreaterThan(t!.x + t!.width);
+  expect(Math.abs(c!.y - t!.y)).toBeLessThan(25);
+  expect(i!.y - (t!.y + t!.height)).toBeGreaterThan(30);
+  expect(Math.abs(f!.y - tarjeta!.y)).toBeLessThan(60);
+  await page.setViewportSize({ width: 320, height: 850 });
+  await sinDesborde(page);
+  await expect(titulo).toBeVisible();
+  await expect(compartir).toBeVisible();
+  await expect(indice).toBeVisible();
+});
+
 test("ranking vacío y error recuperable", async ({page}) => {
   let intento = 0;
   await page.route("**/api/fuentes", r => r.fulfill(++intento === 1 ? {status: 503} : {json: []}));

@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { enlaceWeb, porcentaje, type Resultado } from "./api";
-import { Personaje } from "./components/Personaje";
-import { Dictamen } from "./components/Dictamen";
 import { Carousel } from "./components/Carousel";
 import { BudgetDonut } from "./components/BudgetDonut";
 import { Compartir } from "./components/Compartir";
@@ -40,16 +38,12 @@ export default function Exploracion({ resultado, volver }: { resultado: Resultad
   return <>
     <button className="volver-resultado" onClick={volver}><ArrowLeft /> Volver al resultado</button>
     <article className="evidencias">
-      <div className="capitulo">
-        <div>
-          <div className="kicker"><Personaje encuadre="retrato" />Afirmación analizada</div>
-          <h1>{resultado.afirmacion || "Análisis de la noticia"}</h1>
-          <Compartir resultado={resultado} />
-        </div>
-        <Dictamen {...resultado} />
+      <div className="cabecera-evidencias">
+        <h1>Evidencia de la verificación</h1>
+        <Compartir resultado={resultado} />
       </div>
       <ASCIIWake nodes={secciones} />
-      <section className="capitulo">
+      <section className="capitulo capitulo-fuentes">
         <div>
           <div className="kicker"><i />Fuentes</div>
           <h2 id="fuentes" tabIndex={-1}>¿Qué dice cada fuente?</h2>
