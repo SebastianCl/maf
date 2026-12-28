@@ -162,20 +162,13 @@ const rate = (speed: number) => 1.6 - (speed / 100) * 1.2;
 
 /* SHOTS was Bencho's own pictures, which is not licensed
    to travel. Point this at yours. */
-import {
-  ArrowLeft,
-  ArrowRight,
-  Mic,
-  Radio,
-  FileText,
-  Camera,
-} from "lucide-react";
-import { Reporter } from "./Reporter";
-const signs = { mic: Mic, radio: Radio, document: FileText, photo: Camera };
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Insignia, type Motivo } from "./Insignia";
+import { Personaje } from "./Personaje";
 export type Item = {
   id: string;
   name: string;
-  kind: keyof typeof signs;
+  kind: Motivo;
   excerpt: string;
   type: string;
   color: string;
@@ -189,7 +182,7 @@ export function Carousel(props: Props) {
   if (!props.items.length)
     return (
       <div className="empty">
-        <Reporter variant="notes" />
+        <div className="libreta-vacia"><Personaje encuadre="libreta" /></div>
         Aún no hay fuentes para comparar.
       </div>
     );
@@ -722,7 +715,6 @@ function Card({
   const [pt, setPt] = useState({ x: 0, y: 0 });
   const [on, setOn] = useState(false);
   const still = off;
-  const Icon = signs[shot.kind];
 
   /* ── the state, and there is only this ───────────────────
      Where the pointer is, as -1..1 on each axis, sprung. The
@@ -808,7 +800,7 @@ function Card({
           neither is centred on anything. This layer is what
           makes the transform read as a press. */}
       <small>{shot.type}</small>
-      <Icon size={62} strokeWidth={1.25} />
+      <Insignia motivo={shot.kind} />
       <b>{shot.name}</b>
       <span
         className="car-sheen"

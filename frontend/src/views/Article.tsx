@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 import { ASCIIWake } from "../components/ASCIIWake";
 import { Carousel } from "../components/Carousel";
-import { Reporter } from "../components/Reporter";
+import { Personaje } from "../components/Personaje";
+import { Compartir } from "../components/Compartir";
+import { ejemplos } from "../components/Dictamen";
 import { nodes, story, positions, type Source } from "../mocks/story";
 import cover from "../assets/puente.webp";
 import "../styles/story.css";
@@ -77,7 +79,7 @@ function Actions() {
     say(saved ? "Marcador eliminado" : "Marcada en esta vista");
   }
   async function copy() {
-    const url = location.href.split("#")[0];
+    const url = location.href.split("#")[0] + "#noticia";
     try {
       await navigator.clipboard.writeText(url);
       say("Enlace copiado");
@@ -110,7 +112,7 @@ function Hero() {
     <div className="hero">
       <div className="intro">
         <div className="kicker">
-          <i aria-hidden="true" />
+          <Personaje encuadre="retrato" />
           Noticia de demostración
         </div>
         <h1>
@@ -181,6 +183,7 @@ export function Article() {
       <small>Veredicto de ejemplo</small>
       <strong>{story.verdict}</strong>
       <span>El paso se habilitó solo para peatones.</span>
+      <Compartir ejemplo={ejemplos[0]} />
     </div>,
     <Comparison sources={story.sources} />,
   ];
@@ -225,7 +228,7 @@ export function Article() {
         })}
       </div>
       <div className="signature">
-        <Reporter variant="signature" />
+        <Personaje encuadre="retrato" />
         <div>
           <strong>Redacción MAF</strong>
           <p>

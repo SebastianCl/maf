@@ -1,0 +1,305 @@
+.portada {
+  display: grid;
+  grid-template-columns: 1.28fr 1fr;
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: 7%;
+  margin: clamp(36px, 5vw, 80px) 2%;
+}
+.estampa {
+  grid-area: 1 / 2 / 5;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 32px;
+  border-radius: 50% 50% 24px 24px / 38% 38% 24px 24px;
+  background:
+    var(--tejido) center / 144px,
+    radial-gradient(ellipse, #502441 0%, transparent 70%),
+    url("../assets/trama.svg") center / 52px,
+    var(--indigo);
+  box-shadow: inset 0 0 0 6px var(--carmesi), inset 0 0 0 9px var(--oro);
+}
+.estampa::before, .estampa::after {
+  content: "";
+  position: absolute;
+  inset: 17px;
+  border-radius: inherit;
+  border: 2px dashed var(--turquesa);
+}
+.estampa::after {
+  inset: 26px;
+  border: 1px solid #ffb62666;
+}
+.portada[data-fase="consulta"] .estampa::before {
+  border-color: var(--oro);
+  border-style: dotted;
+}
+.estampa .personaje {
+  height: clamp(410px, 39vw, 550px);
+  max-width: 100%;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 4px #10071899);
+  z-index: 1;
+}
+.silueta {
+  position: absolute;
+  width: calc(100% - 64px);
+  height: calc(100% - 64px);
+  stroke: var(--oro);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  z-index: 2;
+  pointer-events: none;
+}
+.resultado label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.acciones-resultado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.acciones-resultado > button { flex: 1 0 max-content; }
+.resultado select {
+  width: auto;
+  flex: 1;
+  padding: 10px;
+  margin: 0;
+  font-weight: 700;
+}
+.dictamen {
+  padding: 24px;
+  background: var(--panel);
+  box-shadow: inset 5px 0 var(--ribete);
+  outline: 1px dashed var(--ribete);
+  outline-offset: -8px;
+  border-radius: 16px;
+}
+.disputa { --ribete: var(--accent); }
+.pendiente { --ribete: var(--focus); }
+.respaldo { --ribete: #286334; }
+.rechazo { --ribete: #a60938; }
+[data-theme="dark"] .respaldo { --ribete: #a4db8a; }
+[data-theme="dark"] .rechazo { --ribete: #ff92b0; }
+.dictamen h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  color: var(--ribete);
+  margin-bottom: 12px;
+}
+.dictamen h2 svg {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  stroke-width: 1.6;
+}
+.volver-resultado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 650;
+}
+.volver-resultado:hover { text-decoration: underline; }
+.volver-resultado + article .hero { margin-top: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .portada[data-fase="entrada"] .estampa .personaje {
+    transform-origin: 50% 90%;
+    animation: respirar 4.5s ease-in-out;
+    transition: rotate .35s ease-out;
+  }
+  .portada[data-fase="entrada"][data-modo="captura"] .estampa .personaje {
+    rotate: -2deg;
+  }
+  .portada:not([data-fase="entrada"]) .consulta {
+    animation: revelar .32s ease-out;
+  }
+  .silueta path {
+    stroke-dasharray: 1;
+    animation: trazar 2.4s ease-in-out both;
+  }
+  .portada[data-fase="resultado"] h1, .hero h1 {
+    view-transition-name: titular;
+  }
+  ::view-transition-group(titular) {
+    animation-duration: .42s;
+    animation-timing-function: ease-in-out;
+  }
+  @keyframes respirar {
+    50% { transform: translateY(-3px) scale(1.008); }
+  }
+  @keyframes trazar {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes revelar {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+}
+.presentacion {
+  grid-area: 2 / 1;
+}
+.presentacion h1 {
+  font-size: clamp(2.6rem, 4.55vw, 4rem);
+  text-wrap: balance;
+  outline: none;
+}
+.presentacion em {
+  display: block;
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 1.17em;
+}
+.consulta {
+  grid-area: 3 / 1;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.consulta p {
+  font: 430 1.32rem/1.4 var(--serif);
+}
+.consulta small {
+  display: block;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.consulta button, .captura {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+  min-height: 44px;
+}
+.consulta button svg {
+  width: 20px;
+}
+.modos {
+  display: flex;
+  gap: 26px;
+  border-bottom: 1px solid var(--rule);
+}
+.modos button {
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+.modos [aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.enlace, .captura, .consulta select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid var(--muted);
+}
+.enlace::placeholder {
+  color: var(--muted);
+}
+.captura {
+  position: relative;
+  border-style: dashed;
+  overflow-wrap: anywhere;
+  min-height: 104px;
+}
+.captura:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.captura input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.captura img {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+}
+.consulta [role="alert"] {
+  font: 600 .95rem/1.4 var(--font-ui);
+  color: var(--accent);
+}
+.cosido {
+  background: var(--carmesi) var(--tejido) center / 120px;
+  color: #fff9dc;
+  padding: 16px;
+  border-radius: 32px;
+  position: relative;
+}
+.cosido::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: inherit;
+  border: 1px dashed var(--oro);
+}
+.cosido:hover:not(:disabled) {
+  background-color: var(--indigo);
+}
+.cosido:disabled {
+  background: #635960;
+  cursor: not-allowed;
+}
+.secundaria {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.consulta .recorrido {
+  max-width: 400px;
+  justify-self: center;
+}
+@media (max-width: 760px) {
+  .portada {
+    grid-template-columns: minmax(0, 1fr) 28%;
+    grid-template-rows: auto auto;
+    margin: 30px auto;
+    gap: 22px 4%;
+    max-width: 560px;
+  }
+  .estampa {
+    grid-area: 1 / 2;
+    padding: 10px 0;
+    background: var(--tejido) center / 120px, url("../assets/trama.svg") center / 30px var(--indigo);
+    border-radius: 50% 50% 14px 14px / 24% 24% 14px 14px;
+    box-shadow: inset 0 0 0 3px var(--carmesi), inset 0 0 0 5px var(--oro);
+  }
+  .estampa::before, .estampa::after { display: none; }
+  .estampa .personaje { height: clamp(135px, 42vw, 215px); max-width: 82%; }
+  .silueta { width: 82%; height: calc(100% - 20px); }
+  .presentacion { grid-area: 1 / 1; align-self: center; }
+  .presentacion h1 { font-size: clamp(2rem, 8.2vw, 3rem); margin: 16px 0 0; }
+  .presentacion .kicker { font-size: .65rem; gap: 8px; }
+  .presentacion i { flex: none; }
+  .consulta { grid-area: 2 / 1 / 3 / -1; }
+  .consulta p { font-size: 1.17rem; }
+}
+@media (max-width: 480px) {
+  .resultado label { display: block; }
+  .resultado select { width: 100%; margin-top: 6px; }
+  .bar { flex-wrap: wrap; padding-top: 10px; }
+  .bar nav { order: 1; width: 100%; justify-content: space-between; }
+  .bar nav button { min-height: 44px; }
+  .bar .theme { margin-left: auto; }
+}

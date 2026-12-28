@@ -1,0 +1,64 @@
+.hilos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 5vw, 80px);
+  align-items: center;
+  padding-block: 36px;
+  border-block: 1px solid var(--rule);
+  margin-bottom: 36px;
+}
+.hilos .kicker {
+  margin-bottom: 16px;
+}
+.hilos p {
+  max-width: 44ch;
+  color: var(--muted);
+}
+.recorrido {
+  width: 100%;
+  background: var(--indigo) var(--tejido) center / 144px;
+  border-radius: 20px;
+  outline: 1px dashed var(--oro);
+  outline-offset: -9px;
+  padding: 12px;
+}
+.hilos button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 13px 22px;
+  background: var(--carmesi);
+  color: #fff9dc;
+  border-radius: 28px;
+  outline: 1px dashed var(--oro);
+  outline-offset: -5px;
+  font-weight: 650;
+}
+.hilos button:hover {
+  background: var(--indigo);
+}
+.hilos button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+@media (max-width: 700px) {
+  .hilos {
+    grid-template-columns: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hebra {
+    stroke-dasharray: 1;
+    animation: coser 1.4s ease-in-out both;
+  }
+  @keyframes coser {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hilos button {
+    display: none;
+  }
+}

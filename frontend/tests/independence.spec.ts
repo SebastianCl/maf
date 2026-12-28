@@ -41,7 +41,7 @@ test("El cubo responde y se detiene cuando sale de la vista", async ({
     };
   });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/#noticia");
   const field = page.locator(".asc-canvas");
   const frames = async () => Number(await field.getAttribute("data-draws"));
   await expect(field).toBeInViewport();
@@ -66,7 +66,7 @@ test("Reflujo equivalente al 200 % en 1280 × 900", async ({ browser }) => {
     viewport: { width: 640, height: 450 },
     deviceScaleFactor: 2,
   });
-  await page.goto("/");
+  await page.goto("/#noticia");
   await expect(page.locator(".bdg")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(

@@ -21,6 +21,12 @@
   font-display: swap;
 }
 :root {
+  --tejido: url("../assets/lienzo.webp");
+  --remate: url("../assets/remate.svg");
+  --indigo: #211933;
+  --oro: #ffb626;
+  --turquesa: #18bbc7;
+  --carmesi: #a60938;
   --paper: #fbf7ee;
   --panel: #fffcf6;
   --ink: #221f1c;
@@ -108,6 +114,12 @@ h2 {
 header {
   border-bottom: 1px solid var(--rule);
 }
+header::before {
+  content: "";
+  display: block;
+  height: 9px;
+  background: url("../assets/cenefa.svg") center / auto 100% repeat-x;
+}
 .bar,
 .bar button,
 .bar nav,
@@ -123,10 +135,11 @@ footer a {
   min-height: 40px;
 }
 .brand {
-  font: 1000 2.75rem/0.95 var(--font-ui);
-  font-weight: 1000;
-  letter-spacing: -0.085em;
-  gap: 11px;
+  gap: 9px;
+}
+.brand .logotipo {
+  width: 122px;
+  height: auto;
 }
 .brand span {
   font: 650 0.81rem/1.14 var(--font-ui);
@@ -156,10 +169,11 @@ footer a {
 }
 .bar nav button[aria-current]:after {
   content: "";
-  background: currentColor;
+  background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 10px) top / 100% 2px no-repeat;
+  border-bottom: 2px solid currentColor;
   position: absolute;
   inset: auto 0 -1px;
-  height: 3px;
+  height: 4px;
 }
 .bar svg,
 .actions svg,
@@ -171,9 +185,9 @@ footer a {
 .bar .theme {
   margin-left: 32px;
   padding-left: 24px;
-  min-height: 24px;
+  min-height: 44px;
   border-left: 1px solid var(--rule);
-  width: 48px;
+  width: 68px;
   justify-content: center;
 }
 .bar .theme svg {
@@ -211,11 +225,13 @@ footer a:hover,
     color 0.18s;
 }
 :is(.tools, .pager, .actions) button:is(:hover, [aria-pressed="true"]) {
-  color: var(--paper);
-  background: var(--ink);
+  color: #fff9dc;
+  background: var(--indigo);
+  border-color: var(--turquesa);
+  box-shadow: inset 0 0 0 2px var(--indigo), inset 0 0 0 3px var(--oro);
 }
 :is(.tools, .pager, .actions) button:active {
-  background: var(--accent);
+  background: var(--carmesi);
 }
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -251,8 +267,10 @@ footer a:hover,
     display: none;
   }
   .brand {
-    font-size: 1.85rem;
-    gap: 5px;
+    gap: 7px;
+  }
+  .brand .logotipo {
+    width: 80px;
   }
   .brand img {
     width: 34px;
@@ -261,8 +279,7 @@ footer a:hover,
   .bar .theme {
     margin-left: 12px;
     padding-left: 8px;
-    width: 32px;
-    min-height: 36px;
+    width: 46px;
   }
   .bar nav {
     gap: 15px;
@@ -274,9 +291,6 @@ footer a:hover,
 @media (max-width: 360px) {
   .brand img {
     width: 27px;
-  }
-  .brand {
-    font-size: 1.55rem;
   }
   .bar nav {
     gap: 10px;

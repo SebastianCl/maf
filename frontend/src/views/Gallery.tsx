@@ -2,6 +2,11 @@ import { useState } from "react";
 import { ASCIIWake } from "../components/ASCIIWake";
 import { Carousel } from "../components/Carousel";
 import { Reporter } from "../components/Reporter";
+import { Personaje } from "../components/Personaje";
+import { Hilos } from "../components/Hilos";
+import { Logotipo } from "../components/Logotipo";
+import { Insignia, motivos, type Motivo } from "../components/Insignia";
+import { Dictamen, ejemplos } from "../components/Dictamen";
 import { story } from "../mocks/story";
 import { Notice, Comparison } from "./Article";
 
@@ -17,6 +22,35 @@ const captions = [
   "Concentración · Estado vacío",
   "Firma · Cierre",
 ];
+
+const muestras = [
+  { id: "figura", nombre: "Figura completa", uso: "Presentación", alt: "Reportera bordada de cuerpo entero con lápiz y libreta" },
+  { id: "libreta", nombre: "Medio cuerpo", uso: "Estado sin fuentes", alt: "La reportera sostiene una libreta de espiral turquesa" },
+  { id: "retrato", nombre: "Retrato", uso: "Encabezado y firma", alt: "Rostro de la reportera con tocado rojo y turquesa" },
+] as const;
+
+function Muestrario() {
+  const [actual, elegir] = useState<(typeof muestras)[number]>(muestras[0]);
+  return (
+    <figure className="muestrario">
+      <div className="bordado">
+        <Personaje encuadre={actual.id} descripcion={actual.alt} />
+      </div>
+      <figcaption>
+        <div className="kicker"><i />Identidad MAF</div>
+        <h2 id="ejemplo-verificacion" tabIndex={-1}>La reportera de campo</h2>
+        <div className="encuadres" role="group" aria-label="Encuadre de la reportera">
+          {muestras.map((muestra) => (
+            <button key={muestra.id} aria-pressed={actual === muestra} onClick={() => elegir(muestra)}>
+              <Personaje encuadre={muestra.id} />
+              <span>{muestra.nombre}<small>{muestra.uso}</small></span>
+            </button>
+          ))}
+        </div>
+      </figcaption>
+    </figure>
+  );
+}
 
 export function Gallery() {
   const [mode, select] = useState<(typeof cases)[number]>("Completo");
@@ -40,6 +74,26 @@ export function Gallery() {
         Sistema visual MAF
       </div>
       <h1>Galería de componentes</h1>
+      <div className="muestras-marca">
+        <Logotipo />
+        <Logotipo />
+      </div>
+      <Muestrario />
+      <h2>Fuentes bordadas</h2>
+      <div className="insignias">
+        {(Object.keys(motivos) as Motivo[]).map((motivo) => (
+          <figure key={motivo}>
+            <Insignia motivo={motivo} />
+            <figcaption>{motivos[motivo].nombre}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <Hilos />
+      <h2>Cuatro escenarios para una noticia</h2>
+      <p>¿Volvió a abrir el puente? Cada ficha imagina un conjunto distinto de fuentes.</p>
+      <div className="muestras-veredictos">
+        {ejemplos.map((ejemplo) => <Dictamen key={ejemplo.estilo} ejemplo={ejemplo} />)}
+      </div>
       <div className="filters" role="group" aria-label="Datos de prueba">
         {cases.map((c) => (
           <button key={c} aria-pressed={mode === c} onClick={() => select(c)}>
@@ -71,9 +125,7 @@ export function Gallery() {
           </label>
         </section>
         <section>
-          <h2 id="ejemplo-verificacion" tabIndex={-1}>
-            La reportera
-          </h2>
+          <h2>Archivo de ilustraciones</h2>
           <div className="portraits">
             {(["listen", "notes", "signature"] as const).map((variant, i) => (
               <figure key={variant}>

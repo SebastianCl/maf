@@ -2,6 +2,12 @@
 
 El material de consulta vive en `docs/design/` en la raíz de MAF. Se revisaron los cuatro Markdown y las seis imágenes. Los originales siguen sin cambios. No se necesitan para instalar, compilar o servir el frontend.
 
+## Personaje definitivo
+
+Sebastián aportó [maf.png](../../docs/design/personaje/maf.png) (832 × 1248 px). Los tres WebP locales conservan la transparencia, los colores y la postura. Los recortes, en píxeles desde la esquina superior izquierda (izquierda, arriba, derecha exclusiva, abajo exclusivo), son figura `(104, 0, 696, 1248)`, libreta `(104, 0, 696, 864)` y retrato `(136, 4, 680, 500)`. Se redujeron con Lanczos a 444, 296 y 192 px de ancho, respectivamente, con calidad WebP 93.
+
+Los cuatro motivos de `Insignia.tsx` y el separador `remate.svg` son trazos originales para MAF. `lienzo.webp` es un mosaico sintético transparente de 192 × 192 px, generado con ondas periódicas cruzadas y ruido de baja intensidad. No utiliza recortes de las fotografías de referencia.
+
 ## Bencho
 
 Los cuatro archivos contienen un encargo, TSX y CSS. Los comentarios técnicos de los algoritmos adaptados se conservan en el código. Algunos describen las demos de origen, por ejemplo el presupuesto en dólares y el sonido. La experiencia de MAF usa fuentes ficticias y es silenciosa.

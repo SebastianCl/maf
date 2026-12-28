@@ -1,6 +1,10 @@
 # MAF · Interfaz editorial
 
-Prototipo independiente en React, TypeScript y Vite. El selector **Noticia / Galería** cambia la vista local. La portada, El Remanso, el aviso y las cinco fuentes son ficticios. Los datos residen en [story.ts](src/mocks/story.ts). El veredicto es texto de muestra. No se consulta ni se reproduce la lógica del verificador.
+Prototipo independiente en React, TypeScript y Vite. **Verificar** abre la portada. Acepta una URL HTTP(S) o una captura PNG, JPG o WebP para simular el recorrido sin enviar el contenido. También se puede abrir **¿Cómo funciona MAF?** y elegir **Probar ejemplo** al final de la guía. Tras la animación se pueden comparar cuatro escenarios ficticios. **Noticia** (`#noticia`) abre el caso del puente y **Galería** (`#galeria`) reúne los componentes. El Remanso, el aviso y las cinco fuentes son ficticios. Los datos del artículo residen en [story.ts](src/mocks/story.ts). No se consulta ni se reproduce la lógica del verificador.
+
+### Compartir el caso de ejemplo
+
+En el resultado o en el capítulo Verificación de la noticia, pulsa **Compartir ficha**. Elige **Vertical** (1080 × 1350), **Cuadrada** (1080 × 1080) o **Historia** (1080 × 1920) y pulsa **Descargar PNG**. Si el navegador admite el envío de archivos con Web Share, también aparece **Compartir** para elegir una aplicación. La imagen lleva la leyenda «Caso ficticio» y se genera localmente con los datos del escenario seleccionado.
 
 ## Ver la interfaz
 

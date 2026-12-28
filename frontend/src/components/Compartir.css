@@ -1,0 +1,90 @@
+.abrir-ficha, .ficha-acciones a, .ficha button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 650 .96rem/1.3 var(--font-ui);
+  min-height: 44px;
+}
+.abrir-ficha, .ficha-acciones a {
+  padding: 10px 16px;
+  border: 1px solid var(--focus);
+  border-radius: 28px;
+  color: var(--focus);
+}
+.abrir-ficha:hover, .ficha-acciones a:hover {
+  background: var(--focus);
+  color: var(--paper);
+}
+.ficha {
+  width: min(94vw, 480px);
+  padding: 12px 20px 20px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 0;
+  border-radius: 20px;
+  overscroll-behavior: contain;
+  text-align: left;
+  margin-block: max(12px, calc((100dvh - min(55dvh, 550px) - 232px) / 2)) auto;
+}
+.ficha::backdrop { background: #140d22bc; }
+.ficha-titulo, .ficha-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ficha-titulo button { width: 44px; }
+.formatos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-block: 8px 16px;
+}
+.ficha .formatos button {
+  display: grid;
+  gap: 2px;
+  padding: 7px 0;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  font-size: .85rem;
+}
+.formatos span { font-size: .8rem; }
+.formatos button[aria-pressed="true"] {
+  background: var(--indigo);
+  color: #fff4e0;
+  box-shadow: inset 0 0 0 3px var(--indigo), inset 0 0 0 4px var(--oro);
+}
+@media (forced-colors: active) {
+  .formatos button[aria-pressed="true"] { border: 3px solid Highlight; }
+}
+.ficha-acciones {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.ficha-acciones > * { flex: 1 0 max-content; }
+.ficha svg { width: 19px; }
+.ficha-titulo strong {
+  font: 700 1.05rem/1.2 var(--font-ui);
+  letter-spacing: 0;
+}
+.marco-ficha {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: min(55dvh, 550px);
+  background: var(--paper);
+  border-radius: 8px;
+}
+.marco-ficha img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.ficha p {
+  font: 1rem/1.4 var(--font-ui);
+  margin-top: 12px;
+}

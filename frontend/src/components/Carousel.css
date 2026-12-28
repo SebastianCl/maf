@@ -130,6 +130,8 @@
   grid-template-rows: 1fr 1fr 1.3fr;
   padding: 18px;
   color: #fff9dc;
+  background-image: var(--tejido);
+  background-size: 144px;
   border: 5px solid var(--paper);
   outline: 2px dashed #fff1c3;
   outline-offset: -15px;
@@ -138,6 +140,20 @@
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-weight: 700;
+}
+.car-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--indigo), inset 0 0 0 5px var(--oro);
+  pointer-events: none;
+}
+.car-card svg {
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--indigo);
+  box-shadow: 0 0 0 3px var(--turquesa), 0 0 0 6px var(--indigo);
 }
 .car-card b {
   font: 580 26px/1.1 var(--serif);
@@ -171,6 +187,15 @@
   gap: 16px;
   text-align: center;
 }
-.empty svg {
+.libreta-vacia {
+  padding: 20px 42px 0;
+  border-radius: 100px 100px 14px 14px;
+  background: var(--indigo) var(--tejido) center / 144px;
+  outline: 2px dashed var(--turquesa);
+  outline-offset: -9px;
+  border-bottom: 5px solid var(--oro);
+}
+.empty .personaje {
   width: 112px;
+  position: relative;
 }
