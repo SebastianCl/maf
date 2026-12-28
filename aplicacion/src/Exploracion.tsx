@@ -5,6 +5,7 @@ import { Carousel } from "./components/Carousel";
 import { BudgetDonut } from "./components/BudgetDonut";
 import { Compartir } from "./components/Compartir";
 import { ASCIIWake } from "./components/ASCIIWake";
+import { Insignia } from "./components/Insignia";
 
 const secciones = [
   { id: "fuentes", label: "Fuentes", target: "fuentes" },
@@ -14,9 +15,9 @@ const secciones = [
 ] as const;
 
 const posturas = [
-  { id: "respalda", nombre: "Respalda", name: "Respaldan", hue: "#0b8c81", fondo: "#075c57" },
-  { id: "contradice", nombre: "Contradice", name: "Contradicen", hue: "#e64b30", fondo: "#a72e20" },
-  { id: "neutral", nombre: "Neutral", name: "Neutrales", hue: "#dba32b", fondo: "#49336a" },
+  { id: "respalda", nombre: "Respalda", name: "Respaldan", hue: "#075c57" },
+  { id: "contradice", nombre: "Contradice", name: "Contradicen", hue: "#a72e20" },
+  { id: "neutral", nombre: "Neutral", name: "Neutrales", hue: "#49336a" },
 ];
 
 export default function Exploracion({ resultado, volver }: { resultado: Resultado; volver: () => void }) {
@@ -27,14 +28,14 @@ export default function Exploracion({ resultado, volver }: { resultado: Resultad
     const postura = posturas.find(p => p.id === f.postura) ?? posturas[2];
     return {
       id: String(i), name: f.dominio || "Fuente " + (i + 1), kind: "document" as const,
-      type: postura.nombre, color: postura.fondo, postura: postura.id,
-      excerpt: f.cita ? "«" + f.cita + "»" : "Esta fuente no incluye una cita.",
+      type: postura.nombre, color: postura.hue, postura: postura.id,
     };
   });
   const segmentos = posturas.map(p => ({
     ...p, amount: tarjetas.filter(t => t.postura === p.id).length,
   }));
   const actual = fuentes[indice];
+  const tarjetaActual = tarjetas[indice];
   return <>
     <button className="volver-resultado" onClick={volver}><ArrowLeft /> Volver al resultado</button>
     <article className="evidencias">
@@ -51,12 +52,21 @@ export default function Exploracion({ resultado, volver }: { resultado: Resultad
         </div>
         <div className="fuentes">
           <Carousel label="Fuentes de la noticia" items={tarjetas} onChange={id => activar(Number(id))} />
-          {actual && <div className="enlace-fuente">
+        </div>
+        {actual && <div className="detalle-fuente" data-postura={tarjetaActual.postura}>
+          <div aria-live="polite" aria-atomic="true">
+            <div className="cabecera-fuente">
+              <Insignia motivo={tarjetaActual.kind} lado={36} />
+              <strong>{tarjetaActual.name} · <span>{tarjetaActual.type}</span></strong>
+            </div>
+            <p>{actual.cita ? `«${actual.cita}»` : "Esta fuente no incluye una cita."}</p>
+          </div>
+          <div className="enlace-fuente">
             <span>Puntaje MAF · {porcentaje(actual.puntaje)}</span>
             {enlaceWeb(actual.url) && <a href={actual.url} target="_blank" rel="noopener noreferrer">
               Abrir fuente <ArrowUpRight size={18} /></a>}
-          </div>}
-        </div>
+          </div>
+        </div>}
       </section>
       <section className="capitulo">
         <div>

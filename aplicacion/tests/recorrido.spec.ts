@@ -79,15 +79,23 @@ test("evidencias y ranking conservan la verificación", async ({ page }) => {
   // El aprendizaje previo puede cambiar los puntajes de la base temporal.
   const respuesta = page.waitForResponse(r => r.url().endsWith("/api/verificar"));
   await enviar(page, "noticia");
-  const { consenso } = await (await respuesta).json();
+  const { consenso, fuentes } = await (await respuesta).json();
   await boton(page, "Explorar las 3 fuentes").click();
   await page.getByRole("link", { name: "Fuentes", exact: true }).click();
   await expect(page.locator("#fuentes")).toBeFocused();
-  await expect(page.getByText("«Abre desde las nueve.»")).toBeVisible();
+  const detalle = page.locator(".detalle-fuente");
+  await expect(detalle).toContainText("chequeado.com · Respalda");
+  await expect(detalle).toContainText("«Abre desde las nueve.»");
   await expect(page.locator(".valor strong")).toHaveText(
     consenso.toLocaleString("es-CO", { signDisplay: "exceptZero" }));
   await boton(page, "Fuente siguiente").click();
-  await expect(page.getByRole("link", { name: "Abrir fuente" })).toHaveAttribute("href", "https://reuters.com/domingos");
+  await expect(boton(page, "Fuente siguiente")).toBeFocused();
+  await expect(detalle).toContainText("reuters.com · Contradice");
+  await expect(detalle).toContainText("«Los domingos cierra.»");
+  await expect(detalle).toContainText(String(Math.round(fuentes[1].puntaje * 100)) + " %");
+  await expect(detalle.getByRole("link", { name: "Abrir fuente" })).toHaveAttribute("href", "https://reuters.com/domingos");
+  await page.getByRole("group", { name: /Fichas de fuentes/ }).press("ArrowLeft");
+  await expect(detalle).toContainText("«Abre desde las nueve.»");
   await page.getByRole("button", { name: /Neutrales/ }).click();
   await expect(page.locator(".comparison [role=status]")).toHaveText("chequeado.com");
   await boton(page, "Volver al resultado").click();
@@ -96,6 +104,38 @@ test("evidencias y ranking conservan la verificación", async ({ page }) => {
   await boton(page, "Verificar").click();
   await expect(boton(page, "Explorar las 3 fuentes")).toBeVisible();
   expect(solicitudes).toBe(1);
+});
+
+test("el donut comparte los colores de las tarjetas en ambas vistas y temas", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await enviar(page, "noticia");
+  await boton(page, "Explorar las 3 fuentes").click();
+  const colores = ["rgb(7, 92, 87)", "rgb(167, 46, 32)", "rgb(73, 51, 106)"];
+  const tarjetas = page.locator(".car-card");
+  const superficies = page.locator(".bdg-top");
+  const leyenda = page.locator(".bdg-key");
+
+  for (const tema of ["oscuro", "claro"]) {
+    await boton(page, "Activar tema " + tema).click();
+    for (const vista of ["3D", "Plano"]) {
+      await boton(page, vista).click();
+      for (let i = 0; i < colores.length; i++) {
+        await expect(tarjetas.nth(i)).toHaveCSS("background-color", colores[i]);
+        await expect(superficies.nth(i)).toHaveCSS("fill", colores[i]);
+        await expect(leyenda.nth(i).locator(".bdg-dot")).toHaveCSS("background-color", colores[i]);
+      }
+      if (vista === "3D") {
+        expect(await page.locator(".bdg-wall").count()).toBeGreaterThan(0);
+        expect(await page.locator(".bdg-wall").first().evaluate(el => getComputedStyle(el).fill))
+          .not.toBe(await superficies.first().evaluate(el => getComputedStyle(el).fill));
+      }
+      await leyenda.nth(2).click();
+      await expect(leyenda.nth(2)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".bdg-top[data-dim]")).toHaveCount(2);
+      await leyenda.nth(2).click();
+      await expect(page.locator(".bdg-top[data-dim]")).toHaveCount(0);
+    }
+  }
 });
 
 test("la evidencia comienza sin repetir la noticia ni la ficha del resultado", async ({ page }) => {
@@ -121,16 +161,22 @@ test("la cabecera y las fuentes conservan su distribución en escritorio y móvi
   const indice = page.locator(".evidencias .index");
   const textoFuentes = page.locator(".capitulo-fuentes > div:first-child");
   const tarjetas = page.locator(".capitulo-fuentes .car-box");
-  const [t, c, i, f, tarjeta] = await Promise.all([titulo, compartir, indice, textoFuentes, tarjetas].map(e => e.boundingBox()));
+  const detalle = page.locator(".detalle-fuente");
+  const [t, c, i, f, tarjeta, d] = await Promise.all([titulo, compartir, indice, textoFuentes, tarjetas, detalle].map(e => e.boundingBox()));
   expect(c!.x).toBeGreaterThan(t!.x + t!.width);
   expect(Math.abs(c!.y - t!.y)).toBeLessThan(25);
   expect(i!.y - (t!.y + t!.height)).toBeGreaterThan(30);
   expect(Math.abs(f!.y - tarjeta!.y)).toBeLessThan(60);
+  expect(d!.x).toBe(f!.x);
+  expect(d!.x + d!.width).toBeLessThan(tarjeta!.x);
   await page.setViewportSize({ width: 320, height: 850 });
   await sinDesborde(page);
   await expect(titulo).toBeVisible();
   await expect(compartir).toBeVisible();
   await expect(indice).toBeVisible();
+  const paginacion = await boton(page, "Fuente siguiente").boundingBox();
+  const detalleMovil = await detalle.boundingBox();
+  expect(detalleMovil!.y).toBeGreaterThan(paginacion!.y + paginacion!.height);
 });
 
 test("ranking vacío y error recuperable", async ({page}) => {
@@ -235,11 +281,13 @@ for (const ancho of [320, 1280]) {
       const problemas = (await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations;
       expect(problemas.map(p => p.id)).toEqual([]);
     }
-    await enviar(page, "una-fuente");
+    await enviar(page, "una-fuente-sin-cita");
     await expect(page.getByText("Sin evidencia suficiente")).toBeVisible();
     await sinDesborde(page);
     await boton(page, "Explorar la fuente").click();
     await expect(page.getByRole("link", {name:"Abrir fuente"})).toBeVisible();
+    await expect(page.locator(".detalle-fuente")).toContainText("Esta fuente no incluye una cita.");
+    await expect(boton(page, "Fuente siguiente")).toHaveCount(0);
     await sinDesborde(page);
     await page.screenshot({path:test.info().outputPath("exploracion.png"),fullPage:true});
     await boton(page,"Ranking de fuentes").click();

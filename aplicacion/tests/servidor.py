@@ -41,6 +41,8 @@ def simular(datos, **opciones):
             lista = []
         elif "una-fuente" in entrada:
             lista = lista[:1]
+            if "sin-cita" in entrada:
+                lista[0]["cita"] = ""
         elif "respaldo" in entrada or "rechazo" in entrada:
             lista[0]["postura"] = lista[1]["postura"] = "respalda" if "respaldo" in entrada else "contradice"
         titulo = "La biblioteca abre los domingos."

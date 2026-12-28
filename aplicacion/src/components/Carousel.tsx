@@ -169,7 +169,6 @@ export type Item = {
   id: string;
   name: string;
   kind: Motivo;
-  excerpt: string;
   type: string;
   color: string;
 };
@@ -685,12 +684,6 @@ function Ring({ items: SHOTS, label, onChange }: Props) {
           </button>
         </div>
       )}
-      <div className="extract" aria-live="polite" aria-atomic="true">
-        <strong>
-          {SHOTS[index].name} · {SHOTS[index].type}
-        </strong>
-        <p>{SHOTS[index].excerpt}</p>
-      </div>
     </div>
   );
 }

@@ -170,17 +170,6 @@
 .pager span {
   font-variant-numeric: tabular-nums;
 }
-.extract {
-  margin: 22px auto 0;
-  max-width: 430px;
-}
-.extract strong {
-  font-size: 0.94rem;
-}
-.extract p {
-  font: 450 1.25rem/1.45 var(--serif);
-  margin: 0.6em 0 0;
-}
 .empty {
   display: grid;
   justify-items: center;
