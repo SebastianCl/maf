@@ -15,9 +15,9 @@ Con Tab entra en el selector y usa las flechas para cambiar entre Vertical
 
 ## Integración
 
-- [AspectRatio.tsx](../../../frontend/src/components/AspectRatio.tsx) importa
-  `Aspectratio.css`. Conserva la [licencia MIT](../../../frontend/public/Bencho-LICENSE.txt).
-- [Compartir.tsx](../../../frontend/src/components/Compartir.tsx) pasa `formato`,
+- [AspectRatio.tsx](../../../src/components/AspectRatio.tsx) importa
+  `Aspectratio.css`. Conserva la [licencia MIT](../../../public/Bencho-LICENSE.txt).
+- [Compartir.tsx](../../../src/components/Compartir.tsx) pasa `formato`,
   `elegir` y la imagen como contenido. El selector lee `formatos` de `ficha.ts`.
   Cada cambio genera un PNG nuevo; el marco permanece montado para animar la
   transición. Se muestra la ficha completa sin recortar las fuentes.

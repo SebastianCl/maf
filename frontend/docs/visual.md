@@ -60,7 +60,7 @@ Con movimiento reducido se mantiene el cubo estático, se omite el desplazamient
 
 ## La reportera de campo
 
-La identidad principal procede del [bordado aportado por Sebastián](../../docs/design/personaje/maf.png). `Personaje` usa tres recortes WebP transparentes del mismo original. La galería permite compararlos sobre índigo, con capas carmesí, filete dorado y pespunte turquesa. El contorno de selección y `aria-pressed` identifican el encuadre activo.
+La identidad principal procede del [bordado aportado por Sebastián](design/personaje/maf.png). `Personaje` usa tres recortes WebP transparentes del mismo original. La galería permite compararlos sobre índigo, con capas carmesí, filete dorado y pespunte turquesa. El contorno de selección y `aria-pressed` identifican el encuadre activo.
 
 | Encuadre | Uso | Archivo en `src/assets/` |
 | --- | --- | --- |

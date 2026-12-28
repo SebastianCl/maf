@@ -24,9 +24,9 @@ La diferencia más visible con el original está en los brazos: el grosor unifor
 
 ## Siguiente iteración
 
-1. **Conservar la referencia actual.** Leer [AGENTS.md](../AGENTS.md) y revisar `git status --short` y los cambios existentes. Hay trabajo sin confirmar de varias sesiones. Comprobar que `frontend/src/assets/maf-mano.webp` esté presente: al cierre aún no estaba versionado.
-2. **Preparar dos estudios ilustrados.** Adjuntar `docs/design/personaje/maf.png` al generador de Codex. Generar Investigación y Observación por separado. Mantener el encuadre de busto, las proporciones, la paleta y el gesto neutral. Pedir puntadas que sigan la curva del brazo, relieve en los bordes y sombra suave bajo las manos. Guardar las pruebas con nombres nuevos en `frontend/.review/`.
-3. **Refinar la versión editable.** En [Escenas.tsx](../frontend/src/components/Escenas.tsx), revisar `Brazo`, `Mano`, `Cordon` y `Gesto`. Probar una manga que se estreche hacia la muñeca y variar la dirección de las puntadas al doblar el codo. Conservar el original y las versiones previas.
+1. **Conservar la referencia actual.** Leer [AGENTS.md](../../AGENTS.md) y revisar `git status --short` y los cambios existentes. Hay trabajo sin confirmar de varias sesiones. Comprobar que `frontend/src/assets/maf-mano.webp` esté presente: al cierre aún no estaba versionado.
+2. **Preparar dos estudios ilustrados.** Adjuntar `frontend/docs/design/personaje/maf.png` al generador de Codex. Generar Investigación y Observación por separado. Mantener el encuadre de busto, las proporciones, la paleta y el gesto neutral. Pedir puntadas que sigan la curva del brazo, relieve en los bordes y sombra suave bajo las manos. Guardar las pruebas con nombres nuevos en `frontend/.review/`.
+3. **Refinar la versión editable.** En [Escenas.tsx](../src/components/Escenas.tsx), revisar `Brazo`, `Mano`, `Cordon` y `Gesto`. Probar una manga que se estreche hacia la muñeca y variar la dirección de las puntadas al doblar el codo. Conservar el original y las versiones previas.
 4. **Comparar a igual escala:** original, SVG actual, SVG refinado e ilustración generada. Evaluar identidad del personaje, continuidad de las costuras, lectura del objeto y naturalidad del agarre. Revisar escritorio y 320 px, en ambos temas. Si la generación altera el rostro o el tocado, usarla solo como referencia para las mangas.
 5. **Presentar las dos comparativas a Sebastián.** Con su elección, aplicar el acabado a las tres escenas restantes. Mantener las variantes en Galería hasta decidir cuáles pasan a otras vistas. No modificar el backend, la lógica de verificación ni `frontend/servido/index.html`.
 
@@ -50,8 +50,8 @@ npm run test:export
 npm test -- --workers=1
 ```
 
-Más contexto: [guía del prototipo](../frontend/README.md), [criterios visuales](../frontend/docs/visual.md) y [procedencia de los recortes](../frontend/docs/referencias.md).
+Más contexto: [guía del prototipo](../README.md), [criterios visuales](visual.md) y [procedencia de los recortes](referencias.md).
 
 ## Mensaje para iniciar la próxima sesión
 
-> Lee `AGENTS.md` y `docs/continuidad-reportera.md`. Retoma el diseño de MAF en la etapa de brazos y mangas. Empieza por Investigación y Observación. Usa el PNG maestro con el generador de Codex, refina las versiones SVG y muéstrame las comparativas a igual escala antes de extender el acabado al resto. Conserva los cambios previos y trabaja solo en el prototipo visual.
+> Lee `AGENTS.md` y `frontend/docs/continuidad-reportera.md`. Retoma el diseño de MAF en la etapa de brazos y mangas. Empieza por Investigación y Observación. Usa el PNG maestro con el generador de Codex, refina las versiones SVG y muéstrame las comparativas a igual escala antes de extender el acabado al resto. Conserva los cambios previos y trabaja solo en el prototipo visual.

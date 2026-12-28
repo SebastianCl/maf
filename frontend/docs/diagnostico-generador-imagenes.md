@@ -6,7 +6,7 @@
 
 Abre la raíz de `maf` en Codex de escritorio y pega este mensaje:
 
-> Lee `AGENTS.md` y `docs/diagnostico-generador-imagenes.md`. Ejecuta las pruebas A y B de la guía con tu herramienta nativa de imágenes, respetando los criterios de parada. Usa `codex` como cliente. No sustituyas el generador por SVG, código, llamadas directas a una API ni imágenes existentes. Si no tienes la herramienta, indícalo. Verifica los archivos resultantes, añade tus resultados a la tabla de la guía y explica qué hipótesis siguen abiertas. No modifiques la aplicación, las ilustraciones originales ni la configuración de autenticación. No leas ni muestres secretos.
+> Lee `AGENTS.md` y `frontend/docs/diagnostico-generador-imagenes.md`. Ejecuta las pruebas A y B de la guía con tu herramienta nativa de imágenes, respetando los criterios de parada. Usa `codex` como cliente. No sustituyas el generador por SVG, código, llamadas directas a una API ni imágenes existentes. Si no tienes la herramienta, indícalo. Verifica los archivos resultantes, añade tus resultados a la tabla de la guía y explica qué hipótesis siguen abiertas. No modifiques la aplicación, las ilustraciones originales ni la configuración de autenticación. No leas ni muestres secretos.
 
 ## Evidencia inicial
 

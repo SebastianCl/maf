@@ -1,7 +1,7 @@
 # Guía de instalación · AspectRatio
 
 Adaptación del componente **Aspect ratio** de Bencho (© 2026 Lorenzo Cabra,
-[MIT](../../public/Bencho-LICENSE.txt)). Muestra la ficha de verificación dentro
+[MIT](../public/Bencho-LICENSE.txt)). Muestra la ficha de verificación dentro
 de un marco que cambia de forma al elegir su proporción: el escenario queda fijo
 y solo el recorte se transforma, de modo que el selector no se mueve bajo el
 puntero. Vive en la sección «Ficha de verificación» del diálogo `Compartir`.
@@ -65,7 +65,7 @@ El componente original de Bencho usaba un placeholder `SHEEP` con fotos del auto
 que no están licenciadas para viajar. MAF no las copia: la imagen llega por
 `children` y, en la ficha, es la vista previa PNG que `ficha.ts` genera con datos
 ficticios. Conserve el encabezado de atribución y el aviso
-[MIT](../../public/Bencho-LICENSE.txt).
+[MIT](../public/Bencho-LICENSE.txt).
 
 ## Accesibilidad y movimiento
 
