@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="880" viewBox="0 0 440 440">
+<rect width="440" height="440" fill="#06625f"/>
+<path fill="none" stroke="#19a594" stroke-width="3" d="M0 300Q55 130 130 60T270 0M0 260Q75 80 230 0M440 220Q350 385 220 440M440 260Q350 410 260 440"/>
+<rect x="36" y="33" width="372" height="382" fill="#142723" rx="3"/>
+<rect x="31" y="27" width="372" height="382" fill="#fff4d7" rx="3"/>
+<path fill="none" stroke="#23221a" stroke-width="2" d="M52 75H382M52 347H382"/>
+<g font-family="Arial,sans-serif" text-anchor="middle" fill="#221e1a">
+<text x="218" y="59" font-size="12" letter-spacing="2">BOLETÍN LOCAL  ·  N.º 18</text>
+<text x="218" y="112" font-weight="bold" font-size="23">PUENTE DEL PUEBLO</text>
+<g stroke="#21221b" stroke-width="5" fill="none"><path d="M86 198H348M125 207V139M310 207V139M90 182L125 145Q217 226 310 145L348 182"/><path stroke-width="3" d="M156 165V198M279 165V198M187 182V198M248 182V198M218 185V198"/></g>
+<text x="218" y="241" font-size="17" letter-spacing="3">PASO HABILITADO</text>
+<text x="218" y="282" fill="#af2e18" font-size="31" font-weight="bold">SOLO PEATONES</text>
+<text x="218" y="320" font-size="15">Continúa el cierre para vehículos.</text>
+<text x="218" y="379" font-size="12" letter-spacing="2">14 MAY 2026  ·  EL REMANSO</text></g>
+</svg>
