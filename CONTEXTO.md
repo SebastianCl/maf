@@ -1,7 +1,17 @@
-# MAF — Contexto del proyecto (handoff)
+# MAF — Contexto y decisiones de diseño
 
-Documento de traspaso para continuar el desarrollo en otro arnés (Codex).
-Estado al 2026-12-27, rama `main`.
+Las instrucciones compartidas están en [AGENTS.md](AGENTS.md). Para instalar,
+ejecutar y probar el proyecto, consulta el [README](README.md).
+
+## Cambiar de asistente
+
+Abre la raíz del repositorio. Codex, OpenCode y Antigravity leen `AGENTS.md`;
+Claude Code lo importa desde `CLAUDE.md`. Edita las reglas solo en `AGENTS.md`.
+Si otra herramienta no lo detecta, pídele que lo lea antes de empezar.
+El lanzador `.claude/launch.json` es un atajo opcional para Windows.
+
+Para retomar una tarea abierta, comparte el objetivo, las pruebas realizadas y
+el siguiente paso. El historial del chat no se comparte entre herramientas.
 
 ## Qué es
 
@@ -18,12 +28,10 @@ consenso ponderado por confiabilidad.
 
 ## Stack
 
-- Python + **FastAPI** + Uvicorn, frontend estático de un solo archivo
-  (`static/index.html`, 158 líneas, sin framework ni build).
-- **SQLite** (`maf.db`, fuera de git) para los puntajes por dominio.
+- Python + **FastAPI** + Uvicorn con SQLite (`maf.db`, fuera de Git), o
+  Cloudflare Workers con D1. Ambos sirven la interfaz de `static/`.
 - `httpx` para llamar a Perplexity, `python-dotenv` para la API key.
-- `pytest` + `fastapi.testclient`. 13 tests en `test_maf.py`.
-- Windows / PowerShell, venv local en `.venv`.
+- `pytest` + `fastapi.testclient`. GitHub Actions ejecuta pytest con Python 3.12.
 
 ## Estructura
 
@@ -32,23 +40,11 @@ consenso ponderado por confiabilidad.
 | `app.py` | API FastAPI: `GET /` (HTML), `POST /api/verificar`, `GET /api/fuentes`. Valida entrada (URL o imagen) y orquesta verificador + fuentes. |
 | `verificador.py` | Llamada a la Agent API de Perplexity y parseo de la respuesta. |
 | `fuentes.py` | Semilla de dominios, puntaje con herencia por subdominio, consenso ponderado y aprendizaje. SQLite. |
-| `static/index.html` | UI completa (HTML+CSS+JS inline). |
-| `test_maf.py` | Tests de dominio, consenso, aprendizaje, parseo y endpoints. |
-| `.claude/launch.json` | Config de dev server (uvicorn en puerto 8000). |
-
-## Cómo correrlo
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-copy .env.example .env   # pegar el token en PERPLEXITY_API_KEY
-.venv\Scripts\python -m uvicorn app:app --reload
-```
-
-App en http://127.0.0.1:8000 · Tests: `.venv\Scripts\python -m pytest`
-
-`.env`, `maf.db`, `.venv/`, `__pycache__/` y `.pytest_cache/` están en `.gitignore`.
-**Nunca commitear `.env` ni la API key.**
+| `worker.py`, `nube.py`, `migraciones/` | Adaptación a Cloudflare Workers y D1. |
+| `cache_verificaciones.py` | Reutilización de verificaciones por URL durante una hora. |
+| `static/index.html` | Interfaz de la aplicación. |
+| `frontend/` | [Prototipo editorial](frontend/README.md) independiente. |
+| `test_maf.py`, `test_nube.py` | Pruebas del dominio y de ambos entornos. |
 
 ## Lógica de confiabilidad (`fuentes.py`)
 
@@ -56,9 +52,9 @@ App en http://127.0.0.1:8000 · Tests: `.venv\Scripts\python -m pytest`
   LatamChequea/IFCN, agencias internacionales, dominios oficiales latinoamericanos).
 - **Desconocido**: `PRIOR_DESCONOCIDO = 0.5`.
 - **Herencia por subdominio**: `puntaje()` busca el dominio y, si no existe, el
-  padre más cercano (`tramitacion.senado.cl` → `senado.cl`). Limitación conocida y
-  documentada en el código: no maneja sufijos públicos de dos niveles (`co.uk`,
-  `com.ar`); un seed de ese tipo contaminaría todo el sufijo.
+  padre más cercano (`tramitacion.senado.cl` → `senado.cl`). `candidatos()` usa
+  la lista de sufijos públicos para limitar la herencia y contempla excepciones
+  para sufijos oficiales.
 - **Consenso** (`evaluar`): un voto por dominio (un medio con muchas notas no domina).
   `s = Σ(puntaje · signo) / Σ(puntaje)`, con `signo` +1 respalda / −1 contradice.
   Si el peso total es < 1 → `"Sin evidencia suficiente"`.
@@ -72,7 +68,8 @@ App en http://127.0.0.1:8000 · Tests: `.venv\Scripts\python -m pytest`
 
 ## Integración con Perplexity (`verificador.py`)
 
-- Endpoint `https://api.perplexity.ai/v1/agent` con `effort = "low"`.
+- Endpoint `https://api.perplexity.ai/v1/agent` con `effort = "low"`. Solo ante
+  «Sin evidencia suficiente» se intenta `medium` una vez. Si falla, se conserva el primer resultado.
   Véase la [evaluación de esfuerzo](#evaluación-de-esfuerzo) para la comparación con `medium`.
 - `response_format` con **json_schema** estricto: `afirmacion`, `resumen`, `fuentes[]`
   (`url`, `postura` enum, `cita`).
@@ -95,34 +92,6 @@ App en http://127.0.0.1:8000 · Tests: `.venv\Scripts\python -m pytest`
   `content-type` del navegador. Soporta PNG, JPEG, GIF, WEBP.
 - Errores de Perplexity se loggean con detalle pero al cliente se le devuelve un
   502 genérico (no se filtra el detalle del proveedor).
-
-## Convenciones del proyecto
-
-- **Todo en español**: nombres de módulos, funciones, variables, docstrings,
-  comentarios, mensajes de error al usuario y textos de la UI. Mantenerlo.
-- Comentarios breves que explican el *por qué* de una decisión no obvia, no el qué.
-- Sin capas de abstracción innecesarias: módulos planos, funciones cortas.
-- Mensajes de commit en español, formato `feat:` / `fix:` / etc.
-
-## Estado de git
-
-Rama `main`, 2 commits. **Hay cambios staged sin commitear**: renombre de
-`test_mafe.py` → `test_maf.py` y modificaciones en `app.py`, `fuentes.py`,
-`verificador.py`, `README.md`, `static/index.html`, `.gitignore`, `.claude/launch.json`.
-Corresponden al cambio de nombre del proyecto MAFE → MAF más endurecimiento de
-validaciones. **Primer paso sugerido: correr los tests y commitear esto.**
-
-## Pendientes conocidos
-
-1. **Límite de uso**: MVP local, sin login ni rate limiting. Cada verificación
-   cuesta dinero en la API de Perplexity. Agregar límite por IP antes de exponerlo.
-2. **Sufijos públicos de dos niveles** en `fuentes.puntaje()` (ver arriba).
-3. **Caché**: verificar dos veces la misma URL gasta dos llamadas a la API.
-4. **UI del ranking**: `GET /api/fuentes` existe pero conviene revisar qué tan
-   expuesto está en el frontend.
-5. **Sin CI**: los tests se corren a mano.
-6. **Esfuerzo de Perplexity evaluado.** El flujo empieza con `low` y solo consulta
-   `medium` como segundo intento tras «Sin evidencia suficiente».
 
 ## Evaluación de esfuerzo
 
