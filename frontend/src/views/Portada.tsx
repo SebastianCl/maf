@@ -102,7 +102,6 @@ export function Portada({ abrirNoticia, recuperar }: { abrirNoticia: () => void;
         )}
       </div>
       <div className="presentacion">
-        <div className="kicker"><i />{fase === "resultado" ? "Resultado de ejemplo" : "Mejor Asegurar Fuentes"}</div>
         <h1 ref={titulo} tabIndex={-1}>
           {fase === "entrada" ? <>Antes de compartir, <em>verifica.</em></> :
             fase === "consulta" ? <>Siguiendo <em>el hilo…</em></> : story.title}
