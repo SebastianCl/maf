@@ -28,8 +28,8 @@ consenso ponderado por confiabilidad.
 
 ## Stack
 
-- Python + **FastAPI** + Uvicorn con SQLite (`maf.db`, fuera de Git), o
-  Cloudflare Workers con D1. Ambos sirven la interfaz de `static/`.
+- Python + **FastAPI** + Uvicorn con SQLite (`backend/maf.db`, fuera de Git), o
+  Cloudflare Workers con D1. Ambos sirven la interfaz de `frontend/servido/`.
 - `httpx` para llamar a Perplexity, `python-dotenv` para la API key.
 - `pytest` + `fastapi.testclient`. GitHub Actions ejecuta pytest con Python 3.12.
 
@@ -37,14 +37,15 @@ consenso ponderado por confiabilidad.
 
 | Archivo | Rol |
 |---|---|
-| `app.py` | API FastAPI: `GET /` (HTML), `POST /api/verificar`, `GET /api/fuentes`. Valida entrada (URL o imagen) y orquesta verificador + fuentes. |
-| `verificador.py` | Llamada a la Agent API de Perplexity y parseo de la respuesta. |
-| `fuentes.py` | Semilla de dominios, puntaje con herencia por subdominio, consenso ponderado y aprendizaje. SQLite. |
-| `worker.py`, `nube.py`, `migraciones/` | Adaptación a Cloudflare Workers y D1. |
-| `cache_verificaciones.py` | Reutilización de verificaciones por URL durante una hora. |
-| `static/index.html` | Interfaz de la aplicación. |
-| `frontend/` | [Prototipo editorial](frontend/README.md) independiente. |
-| `test_maf.py`, `test_nube.py` | Pruebas del dominio y de ambos entornos. |
+| `backend/maf/app.py` | API FastAPI. Sirve `GET /`, `POST /api/verificar` y `GET /api/fuentes`. Valida la entrada y coordina la verificación. |
+| `backend/maf/verificador.py` | Llamada a la Agent API de Perplexity y lectura de la respuesta. |
+| `backend/maf/fuentes.py` | Semilla de dominios, puntaje con herencia por subdominio, consenso ponderado y aprendizaje. |
+| `backend/maf/nube.py` y `backend/cloudflare/` | Adaptador D1, entrada del Worker y configuración de empaquetado. |
+| `backend/maf/cache_verificaciones.py` | Reutilización de verificaciones por URL durante una hora. |
+| `backend/migraciones/` | Migraciones D1 y esquema de caché que comparte SQLite. |
+| `backend/tests/` | Pruebas del dominio y de ambos entornos. |
+| `frontend/servido/index.html` | Interfaz de la aplicación. |
+| `frontend/src/` | [Prototipo editorial](frontend/README.md) independiente. |
 
 ## Lógica de confiabilidad (`fuentes.py`)
 

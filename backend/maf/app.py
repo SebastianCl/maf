@@ -13,16 +13,14 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
-import cache_verificaciones
-import fuentes
-import instagram
-import nube
-import verificador
+from maf import cache_verificaciones, fuentes, instagram, nube, verificador
 
 if platform != "emscripten":
     from dotenv import load_dotenv
 
-    load_dotenv()
+    backend = Path(__file__).resolve().parents[1]
+    archivo_entorno = backend / ".env"
+    load_dotenv(archivo_entorno if archivo_entorno.is_file() else backend.parent / ".env")
 
 app = FastAPI(title="MAF")
 log = logging.getLogger("maf")
@@ -40,7 +38,7 @@ def tipo_imagen(datos):
 
 @app.get("/")
 async def inicio():
-    return FileResponse(Path(__file__).parent / "static" / "index.html")
+    return FileResponse(Path(__file__).resolve().parents[2] / "frontend" / "servido" / "index.html")
 
 
 @app.post("/api/verificar")

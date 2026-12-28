@@ -85,7 +85,8 @@ def publicar(reserva, resultado):
 
 @cache
 def esquema_local():
-    return (Path(__file__).parent / "migraciones" / "0002_cache_verificaciones.sql").read_text(encoding="utf-8")
+    migraciones = Path(__file__).resolve().parents[1] / "migraciones"
+    return (migraciones / "0002_cache_verificaciones.sql").read_text(encoding="utf-8")
 
 
 def ejecutar_local(ruta, consulta, parametros):

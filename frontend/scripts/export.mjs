@@ -35,7 +35,7 @@ export async function exportStatic(parent) {
   const dist = join(project, "dist");
   const next = await inventory(dist);
   if (!next["index.html"] || !(await lstat(parent)).isDirectory())
-    throw Error("Comprueba dist y static");
+    throw Error("Comprueba las carpetas dist y servido");
   const target = join(parent, "maf-ui");
   const marker = join(target, manifest);
   try {
@@ -62,6 +62,6 @@ if (
 ) {
   console.log(
     "Exportación local en",
-    await exportStatic(resolve(project, "../static")),
+    await exportStatic(join(project, "servido")),
   );
 }

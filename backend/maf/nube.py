@@ -1,8 +1,7 @@
 """Servicios de Cloudflare que usa MAF cuando corre en un Worker."""
 import json
 
-import fuentes
-import verificador
+from maf import fuentes, verificador
 
 
 async def admite(limite, ip):

@@ -3,7 +3,7 @@ from fastapi import HTTPException
 from starlette.formparsers import MultiPartParser
 from workers import asgi
 
-from app import MAX_IMAGEN, app
+from maf.app import MAX_IMAGEN, app
 
 
 MAX_FORMULARIO = MAX_IMAGEN + 64 * 1024

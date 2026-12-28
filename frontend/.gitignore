@@ -1,5 +1,6 @@
 node_modules/
 dist/
+/servido/maf-ui/
 test-results/
 playwright-report/
 .review/

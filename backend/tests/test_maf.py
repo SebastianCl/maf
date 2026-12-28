@@ -1,14 +1,13 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
 
-import app as maf
-import cache_verificaciones
-import fuentes
-import verificador
+from maf import app as maf
+from maf import cache_verificaciones, fuentes, verificador
 
 
 @pytest.fixture
@@ -26,6 +25,14 @@ def fila(conn, dom):
 def test_identidad_maf():
     assert maf.app.title == "MAF"
     assert fuentes.DB.name == "maf.db"
+
+
+def test_inicio_sirve_el_html_de_frontend():
+    ruta = Path(__file__).resolve().parents[2] / "frontend" / "servido" / "index.html"
+    respuesta = TestClient(maf.app).get("/")
+    assert respuesta.status_code == 200
+    assert respuesta.headers["content-type"].startswith("text/html")
+    assert respuesta.content == ruta.read_bytes()
 
 
 def test_dominio_normaliza():

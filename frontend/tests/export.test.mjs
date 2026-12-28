@@ -16,8 +16,8 @@ import { exportStatic } from "../scripts/export.mjs";
 test("La exportación sirve el subdirectorio y conserva el índice y los archivos ajenos", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "maf-ui-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const original = await readFile("../static/index.html");
-  await copyFile("../static/index.html", join(root, "index.html"));
+  const original = await readFile("servido/index.html");
+  await copyFile("servido/index.html", join(root, "index.html"));
   const target = await exportStatic(root);
   await exportStatic(root);
   assert.deepEqual(await readFile(join(root, "index.html")), original);

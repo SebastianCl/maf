@@ -8,10 +8,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-import app as maf
-import fuentes
-import nube
-import verificador
+from maf import app as maf
+from maf import fuentes, nube, verificador
 
 
 class SentenciaD1:
@@ -46,7 +44,7 @@ class D1DePrueba:
 
 @pytest.fixture
 def base_d1():
-    migraciones = Path(__file__).parent / "migraciones"
+    migraciones = Path(__file__).resolve().parents[1] / "migraciones"
     with closing(sqlite3.connect(":memory:", check_same_thread=False)) as conn:
         for migracion in sorted(migraciones.glob("*.sql")):
             conn.executescript(migracion.read_text(encoding="utf-8"))
@@ -168,7 +166,7 @@ def test_worker_guarda_resultado_de_medium_en_d1(worker, base_d1, monkeypatch):
 
 
 def test_migracion_d1_conserva_la_semilla_local():
-    migracion = Path(__file__).parent / "migraciones" / "0001_fuentes.sql"
+    migracion = Path(__file__).resolve().parents[1] / "migraciones" / "0001_fuentes.sql"
     with closing(sqlite3.connect(":memory:")) as db:
         db.executescript(migracion.read_text(encoding="utf-8"))
         puntajes = dict(db.execute("SELECT dominio, puntaje FROM fuentes"))

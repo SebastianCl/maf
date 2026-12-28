@@ -40,7 +40,7 @@ npm.cmd run preview
 
 ## Exportación intencional
 
-`npm.cmd run build:static` compila y copia a `../static/maf-ui/`. Es una carpeta nueva y exclusiva para esta salida. El comando no despliega ni modifica `static/index.html`. El flujo existente de Wrangler toma todo el contenido de `static/`, por lo que una exportación allí puede quedar incluida en el siguiente despliegue. Para pruebas locales usar `preview`.
+`npm.cmd run build:static` compila y copia a `servido/maf-ui/`, una carpeta reservada para esa salida. Se conserva la interfaz de MAF en `servido/index.html`. Wrangler sirve todo el contenido de `servido/`, incluida la exportación cuando está presente al desplegar. Para pruebas locales usa `preview`.
 
 El archivo `maf-build.json` registra el contenido exportado. La siguiente exportación se detiene si el destino carece de inventario, contiene enlaces o cambió desde la última copia. Se conservan los recursos versionados anteriores. No editar manualmente la salida. Si se detecta una colisión, revisar el directorio antes de volver a exportar.
 

@@ -3,7 +3,7 @@ import json
 import re
 from urllib.parse import urlsplit
 
-import verificador
+from maf import verificador
 
 MAX_TEXTO = 6_000
 MAX_AFIRMACION = 1_000

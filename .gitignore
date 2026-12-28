@@ -2,6 +2,9 @@
 .dev.vars
 .dev.vars.*
 maf.db
+maf.db-journal
+maf.db-shm
+maf.db-wal
 .venv/
 .venv-workers/
 __pycache__/

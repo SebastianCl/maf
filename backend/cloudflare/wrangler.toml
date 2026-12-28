@@ -5,10 +5,10 @@ compatibility_flags = ["python_workers"]
 
 [build]
 command = "node preparar-worker.mjs"
-watch_dir = ["app.py", "cache_verificaciones.py", "fuentes.py", "instagram.py", "nube.py", "verificador.py", "worker.py"]
+watch_dir = ["../maf", "worker.py", "preparar-worker.mjs"]
 
 [assets]
-directory = "./static"
+directory = "../../frontend/servido"
 run_worker_first = ["/api/*"]
 
 [observability]
@@ -20,7 +20,7 @@ enabled = true
 [[d1_databases]]
 binding = "FUENTES"
 database_name = "maf-fuentes"
-migrations_dir = "migraciones"
+migrations_dir = "../migraciones"
 
 [[ratelimits]]
 name = "LIMITE_VERIFICACIONES"

@@ -4,7 +4,7 @@ import json
 import os
 import re
 
-from fuentes import dominio
+from maf.fuentes import dominio
 
 URL_API = "https://api.perplexity.ai/v1/agent"
 ESFUERZO = "low"  # La comparación de costo y veredictos está en CONTEXTO.md.

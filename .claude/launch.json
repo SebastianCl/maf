@@ -4,7 +4,7 @@
     {
       "name": "maf",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "app:app", "--port", "8000"],
+      "runtimeArgs": ["-m", "uvicorn", "--app-dir", "backend", "maf.app:app", "--port", "8000"],
       "port": 8000
     }
   ]

@@ -8,13 +8,10 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-import app as maf
-import cache_verificaciones
-import fuentes
-import instagram
-import nube
-import verificador
-from test_nube import base_d1  # Fixture compartido con las pruebas de migraciones del Worker.
+from maf import app as maf
+from maf import cache_verificaciones, fuentes, instagram, nube, verificador
+
+from .test_nube import base_d1  # Fixture compartido con las pruebas de migraciones del Worker.
 
 
 RUTA = "/api/verificar"

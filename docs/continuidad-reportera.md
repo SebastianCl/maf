@@ -28,7 +28,7 @@ La diferencia más visible con el original está en los brazos: el grosor unifor
 2. **Preparar dos estudios ilustrados.** Adjuntar `docs/design/personaje/maf.png` al generador de Codex. Generar Investigación y Observación por separado. Mantener el encuadre de busto, las proporciones, la paleta y el gesto neutral. Pedir puntadas que sigan la curva del brazo, relieve en los bordes y sombra suave bajo las manos. Guardar las pruebas con nombres nuevos en `frontend/.review/`.
 3. **Refinar la versión editable.** En [Escenas.tsx](../frontend/src/components/Escenas.tsx), revisar `Brazo`, `Mano`, `Cordon` y `Gesto`. Probar una manga que se estreche hacia la muñeca y variar la dirección de las puntadas al doblar el codo. Conservar el original y las versiones previas.
 4. **Comparar a igual escala:** original, SVG actual, SVG refinado e ilustración generada. Evaluar identidad del personaje, continuidad de las costuras, lectura del objeto y naturalidad del agarre. Revisar escritorio y 320 px, en ambos temas. Si la generación altera el rostro o el tocado, usarla solo como referencia para las mangas.
-5. **Presentar las dos comparativas a Sebastián.** Con su elección, aplicar el acabado a las tres escenas restantes. Mantener las variantes en Galería hasta decidir cuáles pasan a otras vistas. No modificar el backend, la lógica de verificación ni `static/index.html`.
+5. **Presentar las dos comparativas a Sebastián.** Con su elección, aplicar el acabado a las tres escenas restantes. Mantener las variantes en Galería hasta decidir cuáles pasan a otras vistas. No modificar el backend, la lógica de verificación ni `frontend/servido/index.html`.
 
 ## Material de revisión y validación
 

@@ -4,9 +4,12 @@ from urllib.parse import urlsplit
 
 from publicsuffixlist import PublicSuffixList
 
-import cache_verificaciones
+from maf import cache_verificaciones
 
-DB = Path(__file__).parent / "maf.db"
+DB = Path(__file__).resolve().parents[1] / "maf.db"
+# Los repositorios existentes pueden seguir abriendo la base anterior a la mudanza.
+if not DB.exists() and (DB.parent.parent / DB.name).is_file():
+    DB = DB.parent.parent / DB.name
 PRIOR_DESCONOCIDO = 0.5
 K = 5  # peso de la semilla en el suavizado: con pocos datos el puntaje no se aleja del prior
 CONFIABLE = 0.75  # solo se aprende si al menos una fuente supera este puntaje
