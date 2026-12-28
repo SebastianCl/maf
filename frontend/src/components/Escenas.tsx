@@ -35,8 +35,11 @@ function Brazo({ ruta }: { ruta: string }) {
   );
 }
 
-function Mano({ posicion }: { posicion: string }) {
-  return <image transform={posicion} href={mano} x="-32.5" y="-27.5" width="65" height="55" />;
+const relieve = { filter: "drop-shadow(0 2px 1.5px #21041999)" };
+
+function Mano({ posicion, sombra = false }: { posicion: string; sombra?: boolean }) {
+  return <image transform={posicion} href={mano} x="-32.5" y="-27.5" width="65" height="55"
+    style={sombra ? relieve : undefined} />;
 }
 
 // Los puntos transversales siguen la curva de cada cordón.
@@ -47,6 +50,66 @@ function Cordon({ ruta, color, ancho = 7 }: { ruta: string; color: string; ancho
       <path d={ruta} stroke={color} strokeWidth={ancho} />
       <path d={ruta} stroke="#460921" strokeWidth={ancho} strokeLinecap="butt" strokeDasharray=".8 2.5" opacity=".32" />
       <path d={ruta} stroke="#fff6da" strokeWidth={ancho * .55} strokeLinecap="butt" strokeDasharray="1 2.3" strokeDashoffset="-1" opacity=".34" />
+    </g>
+  );
+}
+
+// Cada hilera gira con el codo y converge hacia el puño.
+function Manga({ borde, centro, puntos, puno }: {
+  borde: string; centro: string; puntos: string; puno: string;
+}) {
+  return (
+    <g fill="none">
+      <path d={borde} fill="#92002e" />
+      <path d={centro} stroke="#5f0023" strokeWidth="33" strokeDasharray="1 2" strokeLinecap="butt" opacity=".5" />
+      <path d={centro} stroke="#e11b4e" strokeWidth="22" opacity=".28" />
+      <path d={borde} stroke="#580326" strokeWidth="11" opacity=".6" />
+      <Cordon ruta={borde} color={rosa} ancho={6} />
+      <path d={puntos} stroke="#680227" strokeWidth="7" strokeDasharray=".4 15" />
+      <path d={puntos} stroke={rosa} strokeWidth="5" strokeDasharray=".4 15" transform="translate(0 -1)" />
+      <path d={puntos} stroke="#fff1de" strokeWidth="2" strokeDasharray=".4 15" transform="translate(-1 -2)" />
+      <Cordon ruta={puno} color={rosa} ancho={5} />
+    </g>
+  );
+}
+
+function Mangas({ escribe }: { escribe: boolean }) {
+  return (
+    <>
+      {escribe ? (
+        <Manga
+          borde="M165 269C133 286 91 325 111 355Q125 377 160 365L154 330Q163 318 194 297Z"
+          centro="M174 286Q96 345 147 349"
+          puntos="M151 293Q94 349 135 357M164 303Q123 334 134 342"
+          puno="M154 327Q132 347 149 366"
+        />
+      ) : (
+        <Manga
+          borde="M165 269C100 309 76 366 141 400L165 368Q130 348 194 297Z"
+          centro="M173 288Q86 350 152 383"
+          puntos="M151 294Q82 355 136 381M163 304Q112 348 147 369"
+          puno="M126 391Q127 371 154 360"
+        />
+      )}
+      <g transform={escribe ? undefined : "translate(-8 0)"}>
+        <Manga
+          borde="M338 276C387 310 411 374 351 407L329 374Q361 349 303 295Z"
+          centro="M328 295Q394 355 344 390"
+          puntos="M347 301Q394 355 366 379M331 307Q363 340 356 363"
+          puno="M338 363Q362 370 365 396"
+        />
+      </g>
+    </>
+  );
+}
+
+// El recorte original incluye el lápiz y la libreta justo debajo del cuello.
+function Canesu() {
+  return (
+    <g>
+      <path d="M155 275Q165 258 188 251L309 249Q337 256 348 277C311 317 193 318 155 275Z" fill="#043718" />
+      <Cordon ruta="M176 256L155 275C193 318 311 317 348 277L324 257" color="#189f3c" ancho={6} />
+      <path d="M173 273C211 301 295 303 333 273" stroke="#6dc646" strokeWidth="5" strokeDasharray="1 14" fill="none" />
     </g>
   );
 }
@@ -76,6 +139,51 @@ function Cuaderno({ posicion }: { posicion: string }) {
   );
 }
 
+function Escritura() {
+  const paginas = "M155 317Q201 307 250 325Q293 307 345 317L349 416Q296 407 250 426Q200 409 151 416Z";
+  return (
+    <>
+      <g style={relieve}>
+        <path d={paginas} fill={crema} />
+        <Cordon ruta={paginas} color={agua} />
+        <path d="M250 328V422" stroke="#b96425" strokeWidth="4" />
+        <path d="M163 326Q202 317 241 332V412Q199 399 162 406ZM260 332Q299 317 336 326L339 406Q298 399 260 412Z"
+          stroke="#ad5824" strokeWidth="2.5" strokeDasharray="3 5" fill="none" />
+        <Cordon ruta="M177 382Q204 378 229 385M273 349Q300 339 323 343M273 369Q301 359 324 363M273 389Q289 384 302 383"
+          color={azul} ancho={3} />
+      </g>
+      <g transform="translate(184 344) rotate(-32)" style={relieve}>
+        <path d="M-10 -91H10V33L0 49L-10 33Z" fill={rojo} />
+        <Cordon ruta="M-10 -91H10V33H-10Z" color={oro} ancho={4} />
+        <path d="M0 -83V26" stroke={oro} strokeWidth="5" strokeDasharray=".5 10" />
+        <path d="M-10 34H10L0 50Z" fill={oro} />
+        <path d="M-5 43H5L0 51Z" fill={azul} />
+      </g>
+      <Mano posicion="translate(175 345) rotate(-21)" sombra />
+      <Mano posicion="translate(331 393) scale(-1 1) rotate(-8)" sombra />
+    </>
+  );
+}
+
+function Observacion() {
+  return (
+    <>
+      <Documento posicion="translate(224 303) rotate(-3)" color="#f67b14" />
+      <Mano posicion="translate(322 391) scale(-1 1) rotate(-8)" sombra />
+      <g style={relieve}>
+        <path d="M198 357L136 417" stroke={azul} strokeWidth="25" />
+        <Cordon ruta="M198 357L136 417" color={oro} ancho={16} />
+        <path d="M172 368L187 384M135 404L149 419" stroke={azul} strokeWidth="6" />
+        <circle cx="224" cy="331" r="44" fill={crema} stroke={azul} strokeWidth="17" />
+        <Cordon ruta="M224 287a44 44 0 1 1 0 88a44 44 0 1 1 0-88Z" color={agua} ancho={10} />
+        <Cordon ruta="M198 333Q222 321 250 321M206 349Q222 341 243 340" color={azul} ancho={7} />
+        <path d="M200 316Q208 304 220 303" stroke="#fff" fill="none" strokeWidth="6" />
+      </g>
+      <Mano posicion="translate(163 388) rotate(26)" sombra />
+    </>
+  );
+}
+
 function Gesto({ escena }: { escena: Escena }) {
   switch (escena) {
     case "saludo":
@@ -93,34 +201,9 @@ function Gesto({ escena }: { escena: Escena }) {
         </>
       );
     case "notas":
-      return (
-        <>
-          <path d="M132 306Q190 291 248 315Q302 290 363 306V418Q302 403 248 427Q191 404 132 418Z" fill={crema} stroke={agua} strokeWidth="7"/>
-          <Cordon ruta="M132 306Q190 291 248 315Q302 290 363 306V418Q302 403 248 427Q191 404 132 418Z" color={agua} />
-          <path d="M248 319V420" stroke="#bf722d" strokeWidth="4" strokeDasharray="5 6" />
-          <path d="M143 408Q191 397 237 416M259 416Q302 398 352 408" stroke="#ab5521" strokeWidth="2" strokeDasharray="3 5" fill="none" />
-          <path d="M156 333Q186 326 226 339M156 353Q179 348 205 354M274 338Q300 327 340 332M274 358Q304 347 340 352M274 378L302 372" fill="none" stroke={azul} strokeWidth="5" />
-          <path d="M100 248L119 233L229 371L235 394L212 383Z" fill={rojo} stroke={oro} strokeWidth="5" />
-          <path d="M212 383L230 371M108 258L127 244" stroke={oro} strokeWidth="3" />
-          <path d="M123 259L213 372" stroke={oro} strokeWidth="3" strokeDasharray="2 6" />
-          <Mano posicion="translate(169 331) rotate(-38)" />
-          <Mano posicion="translate(349 386) scale(-1 1)" />
-        </>
-      );
+      return <Escritura />;
     case "lupa":
-      return (
-        <>
-          <Documento posicion="translate(212 303) rotate(-4)" color="#f67b14" />
-          <Mano posicion="translate(319 386) scale(-1 1)" />
-          <path d="M207 355L131 414" stroke={azul} strokeWidth="27" />
-          <Cordon ruta="M207 355L131 414" color={oro} ancho={16} />
-          <circle cx="237" cy="333" r="51" fill="#ffefd1" stroke={azul} strokeWidth="17" />
-          <Cordon ruta="M237 282a51 51 0 1 1 0 102a51 51 0 1 1 0-102Z" color={agua} ancho={10} />
-          <path d="M208 324H264M208 341H247" stroke={azul} strokeWidth="8" />
-          <path d="M210 310Q224 294 243 297" stroke="#fff" fill="none" strokeWidth="6" />
-          <Mano posicion="translate(164 388) rotate(42)" />
-        </>
-      );
+      return <Observacion />;
     case "contraste":
       return (
         <>
@@ -149,11 +232,14 @@ function Gesto({ escena }: { escena: Escena }) {
 function Ilustracion({ escena }: { escena: Escena }) {
   const id = useId();
   const espera = escena === "espera";
+  const conMangas = escena === "notas" || escena === "lupa";
   return (
     <svg viewBox="0 0 496 448" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
       <defs>
         <clipPath id={`${id}-corte`}>
-          <path d="M100 0H396V267L345 277Q256 317 181 281L178 253L187 243L100 231Z" />
+          <path d={conMangas
+            ? "M100 0H396V254L325 256C293 307 198 295 176 254L187 243L100 237Z"
+            : "M100 0H396V267L345 277Q256 317 181 281L178 253L187 243L100 231Z"} />
         </clipPath>
         <pattern id={`${id}-hilo`} width="114" height="114" patternUnits="userSpaceOnUse">
           <image href={tejido} width="114" height="114" />
@@ -163,14 +249,24 @@ function Ilustracion({ escena }: { escena: Escena }) {
         </mask>
       </defs>
       <g id={`${id}-dibujo`}>
-        <path d="M153 300L184 261H312L343 300L335 413Q249 436 161 413Z" fill="#06421e" stroke="#46ae43" strokeWidth="7" />
-        <path d="M178 321L247 395L316 321M180 345L247 419L316 345" stroke={oro} strokeWidth="6" fill="none" />
-        {escena !== "saludo" && <Brazo ruta={espera ? "M169 295Q75 373 217 353" : "M169 295Q80 354 157 384"} />}
-        <Brazo ruta={espera ? "M327 295Q421 373 279 353" : "M327 295Q413 372 315 388"} />
+        <path d={conMangas
+          ? "M169 300L184 261H312L326 300L313 400Q249 416 177 400Z"
+          : "M153 300L184 261H312L343 300L335 413Q249 436 161 413Z"} fill="#06421e" stroke="#46ae43" strokeWidth="7" />
+        {!conMangas && <path d="M178 321L247 395L316 321M180 345L247 419L316 345" stroke={oro} strokeWidth="6" fill="none" />}
+        {conMangas ? <Mangas escribe={escena === "notas"} /> : (
+          <>
+            {escena !== "saludo" && <Brazo ruta={espera ? "M169 295Q75 373 217 353" : "M169 295Q80 354 157 384"} />}
+            <Brazo ruta={espera ? "M327 295Q421 373 279 353" : "M327 295Q413 372 315 388"} />
+          </>
+        )}
+        {conMangas && <Canesu />}
         <image href={libreta} x="100" width="296" height="432" clipPath={`url(#${id}-corte)`} />
         <Gesto escena={escena} />
       </g>
-      <path d="M0 145H97L145 246H426V440H0Z" mask={`url(#${id}-mascara)`} fill={`url(#${id}-hilo)`} style={{ mixBlendMode: "overlay" }} />
+      <path d={conMangas
+        ? "M95 254H176C198 295 293 307 325 256H400V440H95Z"
+        : "M0 145H97L145 246H426V440H0Z"} mask={`url(#${id}-mascara)`} fill={`url(#${id}-hilo)`}
+        opacity={conMangas ? .65 : undefined} style={{ mixBlendMode: "overlay" }} />
     </svg>
   );
 }

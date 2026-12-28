@@ -82,6 +82,10 @@ En **Galería → La reportera en acción**, `Escenas.tsx` compone cinco propues
 | Consulta | Sostiene dos documentos para contrastarlos. |
 | Sin evidencia | Espera con ambas manos sobre la libreta cerrada. |
 
+Investigación y Observación usan mangas que se estrechan en el puño. Las dos hileras de puntos siguen el codo. En Investigación, la muñeca queda delante del borde de la libreta y el lápiz toca el renglón. En Observación, el mango sobresale de la mano y la lente amplía dos trazos del boletín.
+
+Las láminas locales `.review/mangas/comparativa-investigacion.png` y `.review/mangas/comparativa-observacion.png` reúnen el original, el SVG anterior, el SVG refinado y la ilustración generada con el PNG maestro. La carpeta está excluida de Git. Las ilustraciones generadas sirven de referencia textil porque varían ligeramente el rostro y el tocado. La galería conserva los recortes originales.
+
 Estas escenas son pruebas de composición. La selección es local a la galería y no cambia los encuadres usados en la portada, la noticia ni las fichas.
 
 ### Archivo de ilustraciones
