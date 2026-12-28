@@ -33,7 +33,10 @@
   .acceso-ranking:hover { border-color: var(--acento); text-decoration: underline; }
   section { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
   label { display: block; font-weight: 600; margin-bottom: 6px; }
-  input[type=url], input[type=file] { width: 100%; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: var(--texto); font: inherit; }
+  input[type=url], input[type=file], textarea { width: 100%; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: var(--texto); font: inherit; }
+  textarea { display: block; resize: vertical; }
+  #material-instagram, #confirmar-instagram { margin-top: 16px; }
+  #material-instagram label[for=captura-instagram] { margin-top: 12px; }
   .o { text-align: center; color: var(--suave); margin: 12px 0; }
   button { margin-top: 16px; width: 100%; padding: 12px; border: 0; border-radius: 8px; background: var(--acento); color: #fff; font: 600 1rem system-ui, sans-serif; cursor: pointer; }
   @media (prefers-color-scheme: dark) { button { color: #0b1a33; } }
@@ -87,9 +90,22 @@
     <form id="form">
       <label for="url">Link de la noticia</label>
       <input id="url" name="url" type="url" placeholder="https://…" autocomplete="off">
-      <p class="o">o</p>
-      <label for="imagen">Imagen o captura de pantalla</label>
-      <input id="imagen" name="imagen" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+      <div id="entrada-imagen">
+        <p class="o">o</p>
+        <label for="imagen">Imagen o captura de pantalla</label>
+        <input id="imagen" name="imagen" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+      </div>
+      <div id="material-instagram" hidden>
+        <label for="texto-instagram">Texto o transcripción de la publicación</label>
+        <textarea id="texto-instagram" maxlength="6000" rows="4" aria-describedby="estado"></textarea>
+        <label for="captura-instagram">Captura de la publicación</label>
+        <input id="captura-instagram" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="estado">
+      </div>
+      <div id="confirmar-instagram" hidden>
+        <label for="afirmacion-instagram">Afirmación que quieres verificar</label>
+        <textarea id="afirmacion-instagram" maxlength="1000" rows="3" aria-describedby="origen-propuesto"></textarea>
+        <p id="origen-propuesto" class="meta"></p>
+      </div>
       <button id="boton" type="submit">Verificar</button>
     </form>
   </section>
@@ -99,6 +115,7 @@
   <section id="resultado" hidden>
     <h2>Resultado: <span id="veredicto" class="veredicto"></span></h2>
     <p><strong>Afirmación:</strong> <span id="afirmacion"></span></p>
+    <p id="procedencia" class="meta" hidden></p>
     <p id="resumen"></p>
     <p class="meta" id="consenso"></p>
     <div class="cabecera-fuentes">
@@ -130,16 +147,26 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const POSTURA = { respalda: "Respalda", contradice: "Contradice", neutral: "Neutral" };
+  const PROCEDENCIA = {
+    enlace: "Material recuperado del enlace de Instagram.",
+    material_aportado: "Material aportado por la persona que solicitó la verificación.",
+    editada: "Afirmación editada por la persona que solicitó la verificación.",
+  };
   const el = (tag, texto) => { const e = document.createElement(tag); if (texto != null) e.textContent = texto; return e; };
   const pct = (p) => Math.round(p * 100) + "%";
   const esHttp = (u) => { try { return ["http:", "https:"].includes(new URL(u).protocol); } catch { return false; } };
   let solicitudRanking;
+  let solicitudVerificacion;
+  let confirmacion = "";
+  let requiereMaterial = false;
 
   function mostrar(r) {
     const v = $("veredicto");
     v.textContent = r.veredicto;
     v.className = "veredicto " + r.veredicto.replaceAll(" ", "-");
     $("afirmacion").textContent = r.afirmacion;
+    $("procedencia").textContent = PROCEDENCIA[r.procedencia] || "";
+    $("procedencia").hidden = !$("procedencia").textContent;
     $("resumen").textContent = r.resumen;
     $("consenso").textContent = "Consenso ponderado por puntaje: " + r.consenso + " (de −1 desmentida a +1 respaldada)";
     const lista = $("lista");
@@ -191,30 +218,105 @@
     }
   }
 
+  function esInstagram(url) {
+    try {
+      const dominio = new URL(url).hostname.replace(/\.$/, "");
+      return dominio === "instagram.com" || dominio.endsWith(".instagram.com");
+    } catch { return false; }
+  }
+
+  function actualizarFormulario() {
+    const instagram = esInstagram($("url").value);
+    $("entrada-imagen").hidden = instagram;
+    $("material-instagram").hidden = !instagram || !requiereMaterial || !!confirmacion;
+    $("confirmar-instagram").hidden = !instagram || !confirmacion;
+    $("boton").textContent = confirmacion ? "Buscar fuentes" : requiereMaterial ? "Preparar afirmación" : instagram ? "Leer publicación" : "Verificar";
+    $("boton").disabled = !!solicitudVerificacion;
+  }
+
+  $("url").addEventListener("input", () => {
+    solicitudVerificacion?.abort();
+    solicitudVerificacion = undefined;
+    confirmacion = "";
+    requiereMaterial = false;
+    $("afirmacion-instagram").value = "";
+    $("texto-instagram").value = "";
+    $("captura-instagram").value = "";
+    $("resultado").hidden = true;
+    $("estado").textContent = "";
+    actualizarFormulario();
+  });
+
+  function datosFormulario(url) {
+    const datos = new FormData();
+    if (url) datos.append("url", url);
+    const captura = $("captura-instagram").files[0];
+    const texto = $("texto-instagram").value.trim();
+    if (esInstagram(url) && confirmacion) {
+      const afirmacion = $("afirmacion-instagram").value.trim();
+      if (!afirmacion) throw new Error("Escribe la afirmación que quieres verificar.");
+      datos.append("afirmacion", afirmacion);
+      datos.append("confirmacion", confirmacion);
+    } else if (esInstagram(url) && requiereMaterial) {
+      if (!texto && !captura) throw new Error("Comparte el texto, una captura o una transcripción.");
+      if (texto) datos.append("texto", texto);
+      if (captura) datos.append("imagen", captura);
+    } else if (!url) {
+      const archivo = $("imagen").files[0];
+      if (!archivo) throw new Error("Comparte un link o una imagen de la noticia.");
+      datos.append("imagen", archivo);
+    }
+    return datos;
+  }
+
+  function mostrarPreparacion(r) {
+    if (r.estado === "requiere_material") {
+      requiereMaterial = true;
+      $("estado").textContent = r.mensaje;
+      actualizarFormulario();
+      $("texto-instagram").focus();
+    } else {
+      confirmacion = r.confirmacion;
+      $("estado").textContent = "Revisa la afirmación antes de buscar fuentes.";
+      $("afirmacion-instagram").value = r.afirmacion;
+      $("origen-propuesto").textContent = PROCEDENCIA[r.procedencia];
+      actualizarFormulario();
+      $("afirmacion-instagram").focus();
+    }
+  }
+
   $("form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const datos = new FormData();
+    if (solicitudVerificacion) return;
     const url = $("url").value.trim();
-    const archivo = $("imagen").files[0];
-    if (url) datos.append("url", url);
-    else if (archivo) datos.append("imagen", archivo);
-    else { $("estado").className = "error"; $("estado").textContent = "Comparte un link o una imagen de la noticia."; return; }
-
-    $("boton").disabled = true;
-    $("estado").className = "";
-    $("estado").textContent = "Buscando fuentes… la verificación puede tardar unos minutos.";
+    const solicitud = new AbortController();
     try {
-      const resp = await fetch("/api/verificar", { method: "POST", body: datos });
+      const datos = datosFormulario(url);
+      solicitudVerificacion = solicitud;
+      actualizarFormulario();
+      $("resultado").hidden = true;
+      $("estado").className = "";
+      $("estado").textContent = esInstagram(url) && !confirmacion
+        ? "Preparando la afirmación…" : "Buscando fuentes… la verificación puede tardar unos minutos.";
+      const resp = await fetch("/api/verificar", { method: "POST", body: datos, signal: solicitud.signal });
       const r = await resp.json().catch(() => ({}));
+      if (solicitud.signal.aborted) return;
+      if (resp.status === 410) confirmacion = "";
       if (!resp.ok) throw new Error(typeof r.detail === "string" ? r.detail : "Error al verificar.");
+      if (r.estado === "requiere_material" || r.estado === "requiere_confirmacion") {
+        mostrarPreparacion(r);
+        return;
+      }
       $("estado").textContent = "";
       mostrar(r);
       cargarRanking();
     } catch (e) {
+      if (solicitud.signal.aborted) return;
       $("estado").className = "error";
       $("estado").textContent = e.message;
     } finally {
-      $("boton").disabled = false;
+      if (solicitudVerificacion === solicitud) solicitudVerificacion = undefined;
+      actualizarFormulario();
     }
   });
 
@@ -222,6 +324,7 @@
     $("ranking-fuentes").focus({ preventScroll: true });
     cargarRanking();
   });
+  actualizarFormulario();
   cargarRanking();
 </script>
 </body>

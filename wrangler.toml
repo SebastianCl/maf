@@ -5,7 +5,7 @@ compatibility_flags = ["python_workers"]
 
 [build]
 command = "node preparar-worker.mjs"
-watch_dir = ["app.py", "cache_verificaciones.py", "fuentes.py", "nube.py", "verificador.py", "worker.py"]
+watch_dir = ["app.py", "cache_verificaciones.py", "fuentes.py", "instagram.py", "nube.py", "verificador.py", "worker.py"]
 
 [assets]
 directory = "./static"

@@ -4,7 +4,7 @@ import { copyFile, mkdir } from 'node:fs/promises';
 const destino = new URL('./.wrangler/codigo/', import.meta.url);
 await mkdir(destino, { recursive: true });
 
-const modulos = ['app.py', 'cache_verificaciones.py', 'fuentes.py', 'nube.py', 'verificador.py', 'worker.py'];
+const modulos = ['app.py', 'cache_verificaciones.py', 'fuentes.py', 'instagram.py', 'nube.py', 'verificador.py', 'worker.py'];
 await Promise.all(modulos.map((nombre) =>
   copyFile(new URL(nombre, import.meta.url), new URL(nombre, destino)),
 ));

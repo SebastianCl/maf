@@ -1,4 +1,5 @@
 """MAF — Mejor Asegurar Fuentes."""
+import json
 import logging
 from contextlib import closing
 from functools import partial
@@ -6,6 +7,7 @@ from ipaddress import ip_address
 from pathlib import Path
 from sys import platform
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -13,6 +15,7 @@ from fastapi.responses import FileResponse
 
 import cache_verificaciones
 import fuentes
+import instagram
 import nube
 import verificador
 
@@ -41,20 +44,27 @@ async def inicio():
 
 
 @app.post("/api/verificar")
-async def verificar(peticion: Request, url: str = Form(""), imagen: UploadFile | None = File(None)):
+async def verificar(
+    peticion: Request, url: str = Form(""), imagen: UploadFile | None = File(None),
+    texto: str = Form(""), afirmacion: str = Form(""), confirmacion: str = Form(""),
+):
     url = url.strip()
+    url_instagram = None
     if url:
-        partes = urlsplit(url)
-        if len(url) > 2000 or partes.scheme not in ("http", "https") or not partes.hostname:
+        try:
+            partes = urlsplit(url)
+            valida = len(url) <= 2000 and partes.scheme in ("http", "https") and partes.hostname
+        except ValueError:
+            valida = False
+        if not valida:
             raise HTTPException(400, "Ingresa un link que empiece con http:// o https://")
+        if instagram.es_instagram(partes):
+            url_instagram = instagram.canonizar(url)
+            if url_instagram is None:
+                raise HTTPException(400, "Abre el enlace en Instagram y copia la URL directa de la publicación o del reel.")
         args = {"url": url}
     elif imagen and imagen.filename:
-        datos = await imagen.read(MAX_IMAGEN + 1)
-        if len(datos) > MAX_IMAGEN:
-            raise HTTPException(413, "La imagen supera los 10 MB.")
-        mime = tipo_imagen(datos)
-        if not mime:
-            raise HTTPException(400, "Formato no soportado: usa PNG, JPEG, WEBP o GIF.")
+        datos, mime = await leer_imagen(imagen)
         args = {"imagen": datos, "mime": mime}
     else:
         raise HTTPException(400, "Comparte un link o una imagen de la noticia.")
@@ -63,10 +73,87 @@ async def verificar(peticion: Request, url: str = Form(""), imagen: UploadFile |
     if entorno is not None:
         await comprobar_cupo(entorno, peticion)
 
+    if url_instagram:
+        return await verificar_instagram(entorno, url_instagram, texto, imagen, afirmacion, confirmacion)
+    if texto or afirmacion or confirmacion:
+        raise HTTPException(400, "El texto y la confirmación requieren un enlace de Instagram.")
+    return await resolver_verificacion(entorno, args, url or None)
+
+
+async def leer_imagen(imagen):
+    datos = await imagen.read(MAX_IMAGEN + 1)
+    if len(datos) > MAX_IMAGEN:
+        raise HTTPException(413, "La imagen supera los 10 MB.")
+    mime = tipo_imagen(datos)
+    if not mime:
+        raise HTTPException(400, "Formato no soportado: usa PNG, JPEG, WEBP o GIF.")
+    return datos, mime
+
+
+async def verificar_instagram(entorno, url, texto, imagen, afirmacion, confirmacion):
+    hay_imagen = imagen is not None and bool(imagen.filename)
+    if afirmacion or confirmacion:
+        if texto or hay_imagen:
+            raise HTTPException(400, "Confirma la afirmación o vuelve a preparar el material.")
+        return await confirmar_instagram(entorno, url, afirmacion.strip(), confirmacion)
+    if len(texto) > instagram.MAX_TEXTO:
+        raise HTTPException(400, f"El texto puede tener hasta {instagram.MAX_TEXTO} caracteres.")
+    captura = await leer_imagen(imagen) if hay_imagen else None
+    return await preparar_instagram(entorno, url, texto.strip(), captura)
+
+
+async def preparar_instagram(entorno, url, texto, captura):
+    datos = instagram.solicitud_lectura(url, texto, captura)
+    try:
+        if entorno is None:
+            respuesta = await run_in_threadpool(verificador.consultar, datos, segundos=45)
+        else:
+            clave = getattr(entorno, "PERPLEXITY_API_KEY", None)
+            respuesta = await nube.consultar(clave, datos, segundos=45)
+        afirmacion = instagram.leer_afirmacion(respuesta, url, texto, captura)
+    except verificador.ErrorVerificacion as e:
+        log.warning("Falló la preparación de Instagram: %s", e)
+        if texto or captura:
+            raise HTTPException(502, "No pudimos leer el material en este momento. Intenta de nuevo.") from e
+        afirmacion = ""
+
+    if not afirmacion:
+        mensaje = ("No encontramos una afirmación clara. Comparte el fragmento con los datos que faltan."
+                   if texto or captura else "No pudimos leer la afirmación. Comparte el texto, una captura o una transcripción.")
+        return {"estado": "requiere_material", "mensaje": mensaje}
+
+    procedencia = "material_aportado" if captura or texto else "enlace"
+    ejecutar = partial(consultar_cache, entorno)
+    referencia = await cache_verificaciones.guardar_preparacion(ejecutar, url, afirmacion, procedencia)
+    return {"estado": "requiere_confirmacion", "afirmacion": afirmacion,
+            "confirmacion": referencia, "procedencia": procedencia}
+
+
+async def confirmar_instagram(entorno, url, afirmacion, confirmacion):
+    try:
+        referencia = UUID(confirmacion).hex
+    except ValueError as e:
+        raise HTTPException(400, "Prepara la publicación antes de confirmar la afirmación.") from e
+    if not afirmacion or len(afirmacion) > instagram.MAX_AFIRMACION:
+        raise HTTPException(400, f"Escribe una afirmación de hasta {instagram.MAX_AFIRMACION} caracteres.")
+
+    ejecutar = partial(consultar_cache, entorno)
+    procedencia = await cache_verificaciones.consultar_preparacion(ejecutar, referencia, url, afirmacion)
+    if procedencia is None:
+        raise HTTPException(410, "La confirmación ya no está disponible. Vuelve a preparar la publicación.")
+
+    codigo = url.split("/")[-2]
+    clave_cache = json.dumps(["instagram", codigo, afirmacion])
+    resultado = await resolver_verificacion(entorno, {"url": url, "afirmacion": afirmacion}, clave_cache)
+    # La procedencia corresponde a esta solicitud, aunque se reutilice la evidencia.
+    return {**resultado, "estado": "verificado", "procedencia": procedencia}
+
+
+async def resolver_verificacion(entorno, args, clave_cache):
     reserva = None
     ejecutar = partial(consultar_cache, entorno)
-    if url:
-        guardado, reserva = await cache_verificaciones.buscar_o_reservar(ejecutar, url)
+    if clave_cache:
+        guardado, reserva = await cache_verificaciones.buscar_o_reservar(ejecutar, clave_cache)
         if guardado is not None:
             return guardado
         if reserva is None:

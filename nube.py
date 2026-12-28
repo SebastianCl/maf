@@ -41,7 +41,12 @@ async def ranking(db):
     return fuentes.formatear_ranking(filas)
 
 
-async def verificar(clave, url=None, imagen=None, mime=None, *, esfuerzo=verificador.ESFUERZO):
+async def verificar(clave, url=None, imagen=None, mime=None, *, esfuerzo=verificador.ESFUERZO, afirmacion=None):
+    datos = verificador.solicitud(url, imagen, mime, esfuerzo=esfuerzo, afirmacion=afirmacion)
+    return verificador.interpretar(await consultar(clave, datos), url, afirmacion)
+
+
+async def consultar(clave, datos, *, segundos=180):
     from js import AbortSignal
     from pyodide.ffi import JsException
     from workers import fetch
@@ -54,12 +59,12 @@ async def verificar(clave, url=None, imagen=None, mime=None, *, esfuerzo=verific
             verificador.URL_API,
             method="POST",
             headers={"Authorization": f"Bearer {clave}", "Content-Type": "application/json"},
-            body=json.dumps(verificador.solicitud(url, imagen, mime, esfuerzo=esfuerzo)),
+            body=json.dumps(datos),
             redirect="manual",
-            signal=AbortSignal.timeout(180_000),
+            signal=AbortSignal.timeout(segundos * 1_000),
         )
         if not respuesta.ok:
             raise verificador.ErrorVerificacion(f"Perplexity respondió {respuesta.status}")
-        return verificador.interpretar(await respuesta.json(), url)
-    except (JsException, OSError, ValueError, KeyError, TypeError) as e:
-        raise verificador.ErrorVerificacion(f"Respuesta inválida de Perplexity: {e!r}") from e
+        return await respuesta.json()
+    except (JsException, OSError, ValueError, TypeError) as e:
+        raise verificador.ErrorVerificacion(f"No se pudo leer la respuesta de Perplexity ({type(e).__name__})") from e
