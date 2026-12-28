@@ -54,6 +54,25 @@ test("cancelar la espera descarta la respuesta tardía", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Desmentida" })).toBeVisible();
 });
 
+test("el veredicto precede a una noticia extensa en escritorio y móvil", async ({ page }) => {
+  for (const ancho of [1280, 320]) {
+    await page.setViewportSize({ width: ancho, height: 850 });
+    await enviar(page, "larga");
+    const veredicto = page.locator(".resultado .dictamen");
+    const noticia = page.locator(".afirmacion-resultado");
+    await expect(veredicto).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Resultado de la verificación" })).toBeFocused();
+    const posicionVeredicto = await veredicto.boundingBox();
+    const posicionNoticia = await noticia.boundingBox();
+    expect(posicionVeredicto!.y).toBeLessThan(850);
+    expect(posicionVeredicto!.y).toBeLessThan(posicionNoticia!.y);
+    await expect(boton(page, "Explorar las 3 fuentes")).toBeVisible();
+    await expect(boton(page, "Compartir")).toBeVisible();
+    await sinDesborde(page);
+    await boton(page, "Verificar otra noticia").click();
+  }
+});
+
 test("evidencias y ranking conservan la verificación", async ({ page }) => {
   let solicitudes = 0;
   page.on("request", r => { if (r.url().endsWith("/api/verificar")) solicitudes++; });
@@ -96,7 +115,7 @@ test("Instagram solicita material y permite corregir antes de verificar", async 
   await expect(campo).toHaveValue("La biblioteca abre los domingos.");
   await campo.fill("La sede norte abre los domingos.");
   await boton(page, "Buscar fuentes").click();
-  await expect(page.getByRole("heading", {name: "La sede norte abre los domingos."})).toBeVisible();
+  await expect(page.getByText("La sede norte abre los domingos.")).toBeVisible();
   await expect(page.getByText(/afirmación que editaste/)).toBeVisible();
 });
 
@@ -120,7 +139,7 @@ test("capturas, validación y cambio de noticia", async ({page}) => {
   await campo.setInputFiles("src/assets/maf-figura.webp");
   await expect(page.getByAltText("Vista previa de la captura")).toBeVisible();
   await boton(page, "Verificar noticia").click();
-  await expect(page.getByRole("heading", { name:"El museo amplía su horario." })).toBeVisible();
+  await expect(page.getByText("El museo amplía su horario.")).toBeVisible();
   await boton(page, "Verificar otra noticia").click();
   await boton(page, "Enlace").click();
   await enviar(page, "sin-datos");

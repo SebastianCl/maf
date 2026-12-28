@@ -155,7 +155,7 @@ export function Portada({ resultado, guardar, explorar }: Propiedades) {
     <div className="presentacion">
       <h1 ref={titulo} tabIndex={-1}>
         {esperando ? <>Siguiendo <em>el hilo…</em></> :
-          resultado ? resultado.afirmacion || "Resultado de la verificación" :
+          resultado ? "Resultado de la verificación" :
           paso?.estado === "requiere_confirmacion" ? <>Revisa la <em>afirmación.</em></> :
           paso ? <>Completa la <em>publicación.</em></> : <>Antes de compartir, <em>verifica.</em></>}
       </h1>
@@ -211,5 +211,9 @@ export function Portada({ resultado, guardar, explorar }: Propiedades) {
       {paso ? <button type="button" className="secundaria" onClick={limpiar}>Volver al enlace</button> :
         <><small>MAF consulta a Perplexity. Las consultas nuevas consumen saldo.</small><Guia /></>}
     </form>}
+    {resultado && resultado.afirmacion && <section className="afirmacion-resultado" aria-labelledby="titulo-afirmacion">
+      <h2 id="titulo-afirmacion">Noticia analizada</h2>
+      <p>{resultado.afirmacion}</p>
+    </section>}
   </div>;
 }

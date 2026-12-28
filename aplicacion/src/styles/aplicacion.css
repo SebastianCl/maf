@@ -85,8 +85,6 @@ textarea.enlace { resize: vertical; margin-top: 8px; display: block; }
   .ranking td::before { content: attr(data-etiqueta) / ""; display: block; color: var(--muted); font-size: .79rem; }
 }
 @media (max-width: 480px) {
-  .portada[data-fase="resultado"] .presentacion { grid-column: 1/-1; }
-  .portada[data-fase="resultado"] .estampa { display: none; }
   .acciones-resultado > button { flex-basis: 100%; }
   .ranking { margin-top: 24px; }
 }
