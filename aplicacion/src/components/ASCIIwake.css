@@ -14,14 +14,20 @@
 }
 
 .index {
-  --fill-on: #ffedc6;
-  --focus: #ffda7a;
+  --fill-on: var(--ink);
+  --fondo-indice: var(--panel);
+  --trama-indice: #5f5a5333;
+  --borde-enlace: var(--rule);
+  --fondo-enlace: var(--paper);
+  --fondo-activo: #221f1c0d;
+  --fondo-pulsado: #221f1c1a;
+  --flecha-enlace: var(--muted);
   display: grid;
   grid-template-columns: 26% 1fr;
   align-items: center;
   isolation: isolate;
-  background: #201e1d;
-  color: #fff8eb;
+  background: var(--fondo-indice);
+  color: var(--ink);
   border-radius: 18px;
   overflow: hidden;
   position: relative;
@@ -30,7 +36,7 @@
   content: "";
   inset: 0;
   position: absolute;
-  background: radial-gradient(#f1dbba42 0.9px, transparent 1.15px) center/14px
+  background: radial-gradient(var(--trama-indice) 0.9px, transparent 1.15px) center/14px
     14px;
   mask-image: linear-gradient(90deg, black, transparent 32%);
   z-index: -1;
@@ -48,16 +54,41 @@
   width: 100%;
   height: 100%;
 }
-.n0 {
+.index .n0 {
+  --thread: var(--accent);
+}
+.index .n1 {
+  --thread: #916300;
+}
+.index .n2 {
+  --thread: #006d65;
+}
+.index .n3 {
+  --thread: #7154b1;
+}
+/* El modo oscuro conserva la paleta original del bloque. */
+:root[data-theme="dark"] .index {
+  --fill-on: #ffedc6;
+  --focus: #ffda7a;
+  --fondo-indice: #201e1d;
+  --trama-indice: #f1dbba42;
+  --borde-enlace: #ffffff40;
+  --fondo-enlace: #ffffff06;
+  --fondo-activo: #ffffff13;
+  --fondo-pulsado: #ffffff24;
+  --flecha-enlace: #c4c1bb;
+  color: #fff8eb;
+}
+:root[data-theme="dark"] .index .n0 {
   --thread: #ff7258;
 }
-.n1 {
+:root[data-theme="dark"] .index .n1 {
   --thread: #ffc53e;
 }
-.n2 {
+:root[data-theme="dark"] .index .n2 {
   --thread: #49d2c3;
 }
-.n3 {
+:root[data-theme="dark"] .index .n3 {
   --thread: #b5a3ff;
 }
 .pin {
@@ -76,7 +107,7 @@
   border-radius: 50%;
   background: var(--thread);
   box-shadow:
-    0 0 0 3px #211c1a,
+    0 0 0 3px var(--fondo-indice),
     0 0 0 4px var(--thread);
   transition: scale 0.2s;
 }
@@ -113,7 +144,7 @@
   gap: 12px;
 }
 .links a {
-  border: 1px solid #ffffff40;
+  border: 1px solid var(--borde-enlace);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -122,7 +153,7 @@
   font-size: 1rem;
   letter-spacing: -0.02em;
   font-weight: 580;
-  background-color: #ffffff06;
+  background-color: var(--fondo-enlace);
   transition:
     background-color 0.18s,
     border-color 0.18s;
@@ -132,14 +163,14 @@
 }
 .links a svg:last-child {
   margin-left: auto;
-  color: #c4c1bb;
+  color: var(--flecha-enlace);
 }
 .links a[data-on="true"] {
-  background: #ffffff13;
+  background: var(--fondo-activo);
   border-color: var(--thread);
 }
 .links a:active {
-  background: #ffffff24;
+  background: var(--fondo-pulsado);
 }
 @media (max-width: 1100px) {
   .links a {
