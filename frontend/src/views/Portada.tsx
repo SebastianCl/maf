@@ -103,7 +103,22 @@ export function Portada({ abrirNoticia, recuperar }: { abrirNoticia: () => void;
       </div>
       <div className="presentacion">
         <h1 ref={titulo} tabIndex={-1}>
-          {fase === "entrada" ? <>Antes de compartir, <em>verifica.</em></> :
+          {fase === "entrada" ? <>
+            Antes de compartir,{" "}
+            <em className="lema-portada">
+              <span className="lema-portada__palabra lema-portada__palabra--coral">
+                <span className="lema-portada__inicial">m</span>ejor
+              </span>{" "}
+              <span className="lema-portada__palabra lema-portada__palabra--oro">
+                <span className="lema-portada__inicial">a</span>segura
+              </span>{" "}
+              <span className="lema-portada__fuentes">
+                las <span className="lema-portada__palabra lema-portada__palabra--turquesa">
+                  <span className="lema-portada__inicial">f</span>uentes.
+                </span>
+              </span>
+            </em>
+          </> :
             fase === "consulta" ? <>Siguiendo <em>el hilo…</em></> : story.title}
         </h1>
       </div>

@@ -173,6 +173,53 @@
   font-weight: 500;
   font-size: 1.17em;
 }
+.presentacion .lema-portada {
+  --lema-coral: var(--accent);
+  --lema-oro: #915000;
+  --lema-turquesa: var(--focus);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .lema-portada {
+  --lema-coral: #ff715a;
+  --lema-oro: var(--oro);
+  --lema-turquesa: var(--turquesa);
+}
+.lema-portada__palabra {
+  position: relative;
+}
+.lema-portada__palabra--coral {
+  --lema-hilo: var(--lema-coral);
+}
+.lema-portada__palabra--oro {
+  --lema-hilo: var(--lema-oro);
+}
+.lema-portada__palabra--turquesa {
+  --lema-hilo: var(--lema-turquesa);
+}
+.lema-portada__inicial {
+  color: var(--lema-hilo);
+}
+/* Anclar el pespunte a la palabra conserva la lectura de la inicial y el resto juntos. */
+.lema-portada__palabra::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: .075em;
+  width: .52em;
+  height: .045em;
+  background: repeating-linear-gradient(90deg, var(--lema-hilo) 0 .073em, transparent .073em .118em);
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+/* Desplaza el pespunte para dejar libre el descendente de la f. */
+.lema-portada__palabra--turquesa::after {
+  inset-inline-start: .16em;
+  bottom: .03em;
+  width: .28em;
+}
+.lema-portada__fuentes {
+  white-space: nowrap;
+}
 .consulta {
   grid-area: 2 / 1;
   display: grid;

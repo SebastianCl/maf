@@ -374,6 +374,9 @@ for (const ancho of [320, 1280]) {
   test("teclado, diseño y contraste a " + ancho, async ({page}) => {
     await page.setViewportSize({width:ancho, height:850});
     await page.emulateMedia({reducedMotion:"reduce"});
+    await expect(page.getByRole("heading", {
+      name: "Antes de compartir, mejor asegura las fuentes.", exact: true, level: 1,
+    })).toBeVisible();
     await page.keyboard.press("Tab");
     await expect(page.getByText("Saltar al contenido")).toBeFocused();
     for (const tema of ["oscuro","claro"]) {

@@ -126,7 +126,13 @@ test("Anchos de pantalla, tres vistas y ambos temas", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   for (const vista of ["Verificar", "Noticia", "Galería"]) {
     await page.getByRole("button", { name: vista, exact: true }).click();
-    if (vista !== "Verificar") await expect(page.locator(".bdg")).toBeVisible();
+    if (vista === "Verificar") {
+      await expect(page.getByRole("heading", {
+        name: "Antes de compartir, mejor asegura las fuentes.", exact: true, level: 1,
+      })).toBeVisible();
+    } else {
+      await expect(page.locator(".bdg")).toBeVisible();
+    }
     for (const width of [320, 375, 640, 768, 851, 940, 960, 1101, 1280, 1440]) {
       await page.setViewportSize({ width, height: 860 });
       await page.waitForTimeout(100);

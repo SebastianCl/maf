@@ -183,7 +183,22 @@ export function Portada({ entrada, guardar, explorar, actualizarEnlace, volverHi
         {esperando ? <>Siguiendo <em>el hilo…</em></> :
           resultado ? "Resultado de la verificación" :
           paso?.estado === "requiere_confirmacion" ? <>Revisa la <em>afirmación.</em></> :
-          paso ? <>Completa la <em>publicación.</em></> : <>Antes de compartir, <em>verifica.</em></>}
+          paso ? <>Completa la <em>publicación.</em></> : <>
+            Antes de compartir,{" "}
+            <em className="lema-portada">
+              <span className="lema-portada__palabra lema-portada__palabra--coral">
+                <span className="lema-portada__inicial">m</span>ejor
+              </span>{" "}
+              <span className="lema-portada__palabra lema-portada__palabra--oro">
+                <span className="lema-portada__inicial">a</span>segura
+              </span>{" "}
+              <span className="lema-portada__fuentes">
+                las <span className="lema-portada__palabra lema-portada__palabra--turquesa">
+                  <span className="lema-portada__inicial">f</span>uentes.
+                </span>
+              </span>
+            </em>
+          </>}
       </h1>
     </div>
     {esperando ? <div className="consulta">
