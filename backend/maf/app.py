@@ -11,7 +11,6 @@ from uuid import UUID
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
 
 from maf import cache_verificaciones, fuentes, instagram, nube, verificador
 
@@ -36,12 +35,8 @@ def tipo_imagen(datos):
     return next((mime for firma, mime in FIRMAS.items() if datos.startswith(firma)), None)
 
 
-if platform == "emscripten":
-    @app.get("/")
-    async def inicio():
-        return FileResponse(Path(__file__).resolve().parents[2] / "frontend" / "servido" / "index.html")
-else:
-    # La compilación de React es local. Wrangler sigue sirviendo frontend/servido.
+if platform != "emscripten":
+    # FastAPI sirve React localmente; Cloudflare entrega los recursos estáticos.
     from maf import verificaciones_web
     from maf.interfaz import registrar_interfaz
 
@@ -83,8 +78,8 @@ async def verificar(
         return await verificar_instagram(entorno, url_instagram, texto, imagen, afirmacion, confirmacion)
     if texto or afirmacion or confirmacion:
         raise HTTPException(400, "El texto y la confirmación requieren un enlace de Instagram.")
-    if historial and url and entorno is None and platform != "emscripten":
-        return await resolver_web_local(url, revision)
+    if historial and url:
+        return await resolver_web(entorno, url, revision)
     return await resolver_verificacion(entorno, args, url or None)
 
 
@@ -117,6 +112,8 @@ async def preparar_instagram(entorno, url, texto, captura):
             respuesta = await run_in_threadpool(verificador.consultar, datos, segundos=45)
         else:
             clave = getattr(entorno, "PERPLEXITY_API_KEY", None)
+            if clave:
+                await nube.registrar_consulta(entorno.FUENTES)
             respuesta = await nube.consultar(clave, datos, segundos=45)
         afirmacion = instagram.leer_afirmacion(respuesta, url, texto, captura)
     except verificador.ErrorVerificacion as e:
@@ -175,21 +172,27 @@ async def resolver_verificacion(entorno, args, clave_cache):
         raise
 
 
-async def resolver_web_local(url, revision):
-    guardado, reserva = await verificaciones_web.buscar_o_reservar(url, revision)
+async def resolver_web(entorno, url, revision):
+    if entorno is None:
+        guardado, reserva = await verificaciones_web.buscar_o_reservar(url, revision)
+    else:
+        guardado, reserva = await nube.buscar_web_o_reservar(entorno.FUENTES, url, revision)
     if guardado is not None:
         return guardado
     if reserva is None:
         raise HTTPException(409, "Ya se está verificando este enlace. Intenta de nuevo en unos momentos.")
 
     try:
-        resultado, votos = await consultar_y_calificar(None, {"url": url})
-        publicado = await run_in_threadpool(verificaciones_web.publicar, reserva, resultado, votos)
+        resultado, votos = await consultar_y_calificar(entorno, {"url": url})
+        if entorno is None:
+            publicado = await run_in_threadpool(verificaciones_web.publicar, reserva, resultado, votos)
+        else:
+            publicado = await nube.publicar_web(entorno.FUENTES, reserva, resultado, votos)
         if publicado is None:
             raise HTTPException(409, "La consulta perdió su reserva. Vuelve a cargar el resultado del enlace.")
         return publicado
     except Exception:
-        await liberar_reserva(None, reserva)
+        await liberar_reserva(entorno, reserva)
         raise
 
 
@@ -239,7 +242,10 @@ async def consultar_y_completar(entorno, args, reserva):
 async def consultar_proveedor(entorno, **args):
     if entorno is None:
         return await run_in_threadpool(verificador.verificar, **args)
-    return await nube.verificar(getattr(entorno, "PERPLEXITY_API_KEY", None), **args)
+    clave = getattr(entorno, "PERPLEXITY_API_KEY", None)
+    if clave:
+        await nube.registrar_consulta(entorno.FUENTES)
+    return await nube.verificar(clave, **args)
 
 
 async def calificar_resultado(entorno, resultado):

@@ -123,13 +123,15 @@ consulta falla, devuelve el resultado de `low`.
 
 ## Desarrollo en Cloudflare Workers
 
-Para probar el Worker localmente, usa Node.js y `uv`. El Worker usa D1 y carga
-la semilla desde `backend/migraciones/`. `backend/cloudflare/` contiene
+Para probar el Worker localmente, usa Node.js 22 y `uv`. Compila primero React
+con `npm ci --prefix aplicacion` y `npm run build --prefix aplicacion` desde la
+raíz. El Worker usa D1 y carga la semilla desde `backend/migraciones/`. `backend/cloudflare/` contiene
 `wrangler.toml`, el manifiesto de dependencias que lee `pywrangler` 1.17.10 y
 el script de empaquetado. Ejecuta desde la raíz:
 
 ```powershell
 cd backend/cloudflare
+npm ci
 uvx --from workers-py==1.17.10 pywrangler d1 migrations apply FUENTES --local
 uvx --from workers-py==1.17.10 pywrangler dev
 ```
@@ -150,3 +152,38 @@ cada ubicación de Cloudflare. Ajusta `simple.limit` y `simple.period` en
 `backend/cloudflare/wrangler.toml`.
 En Instagram, la lectura y la confirmación consumen una solicitud cada una.
 Una solicitud rechazada recibe `429` antes de contactar a Perplexity.
+
+## Publicación en Cloudflare
+
+`maf-pruebas` y `maf` son Workers públicos en `workers.dev`, con bases D1
+independientes y la misma semilla inicial. Ambos sirven la aplicación React de
+`aplicacion/`; el prototipo de `frontend/src/` sigue siendo independiente.
+
+La rama `main` ejecuta las pruebas de Python, React y el Worker local. Si pasan,
+GitHub Actions migra y publica primero `maf-pruebas`, comprueba la portada,
+recursos, ranking y validación de la API, y después repite los pasos en `maf`.
+Configura `CLOUDFLARE_API_TOKEN` como secreto del repositorio con permisos de
+escritura para Workers, D1 y despliegue de recursos estáticos de esta cuenta.
+Configura `PERPLEXITY_API_KEY` como secreto de cada Worker; no va en GitHub ni en
+`wrangler.toml`. Para preparar los entornos manualmente desde
+`backend/cloudflare/`:
+
+```powershell
+uvx --from workers-py==1.17.10 pywrangler d1 migrations apply FUENTES --remote --env pruebas
+uvx --from workers-py==1.17.10 pywrangler deploy --env pruebas
+uvx --from workers-py==1.17.10 pywrangler secret put PERPLEXITY_API_KEY --env pruebas
+node comprobar-despliegue.mjs https://maf-pruebas.cardonaloaizasebastian112.workers.dev
+```
+
+Tras comprobar pruebas, usa los mismos comandos sin `--env pruebas` para
+producción, con `https://maf.cardonaloaizasebastian112.workers.dev`. No se
+importan datos de SQLite: cada D1 empieza con las migraciones y la semilla.
+
+El Worker cuenta en D1 cada intento de consulta a Perplexity, incluidos los
+segundos intentos y la lectura de Instagram. El flujo horario
+`aviso-volumen.yml` abre un issue si producción supera 100 intentos en un día
+UTC. Los resultados reutilizados no incrementan este contador. El aviso
+requiere el secreto de Cloudflare y permiso para crear issues. Si falla la
+comprobación pública, la publicación se detiene y se abre un issue con el
+registro de Actions; revisa el fallo y decide la reversión desde el historial
+de versiones del Worker.

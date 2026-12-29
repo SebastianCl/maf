@@ -1,4 +1,4 @@
-name: Pruebas
+name: Pruebas y despliegue de MAF
 
 on: [push, pull_request]
 
@@ -6,13 +6,9 @@ permissions:
   contents: read
 
 jobs:
-  pytest:
+  pruebas:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: backend
-
+    timeout-minutes: 25
     steps:
       - name: Obtener el código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,8 +20,118 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Instalar dependencias
-        run: python -m pip install -r requirements.txt
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: |
+            aplicacion/package-lock.json
+            backend/cloudflare/package-lock.json
 
-      - name: Ejecutar pytest
-        run: python -m pytest
+      - name: Instalar dependencias del backend
+        run: python -m pip install -r backend/requirements.txt
+
+      - name: Probar backend y contrato D1
+        run: python -m pytest backend/tests
+
+      - name: Compilar React
+        run: |
+          npm ci --prefix aplicacion
+          npm run build --prefix aplicacion
+
+      - name: Instalar navegador de pruebas
+        working-directory: aplicacion
+        run: npx playwright install --with-deps chromium
+
+      - name: Probar recorridos de React
+        working-directory: aplicacion
+        env:
+          MAF_BROWSER: chromium
+        run: npm test
+
+      - name: Preparar herramientas de Cloudflare
+        run: |
+          python -m pip install uv==0.13.5
+          npm ci --prefix backend/cloudflare
+
+      - name: Probar Worker local y recursos de React
+        working-directory: backend/cloudflare
+        run: |
+          uvx --from workers-py==1.17.10 pywrangler d1 migrations apply FUENTES --local --env pruebas
+          uvx --from workers-py==1.17.10 pywrangler dev --env pruebas --port 8790 > worker.log 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          for intento in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:8790/api/fuentes > /dev/null; then break; fi
+            if ! kill -0 "$worker_pid" 2>/dev/null; then cat worker.log; exit 1; fi
+            sleep 2
+          done
+          node comprobar-despliegue.mjs http://127.0.0.1:8790
+
+  despliegue:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: maf-despliegue
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    env:
+      CLOUDFLARE_ACCOUNT_ID: e42a39a1ee2a5b17aaecc0e154a0d341
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+
+      - name: Comprobar credenciales de despliegue
+        run: test -n "$CLOUDFLARE_API_TOKEN"
+
+      - name: Preparar la compilación y Wrangler
+        run: |
+          python -m pip install uv==0.13.5
+          npm ci --prefix aplicacion
+          npm run build --prefix aplicacion
+          npm ci --prefix backend/cloudflare
+
+      - name: Migrar y publicar pruebas
+        working-directory: backend/cloudflare
+        run: |
+          uvx --from workers-py==1.17.10 pywrangler d1 migrations apply FUENTES --remote --env pruebas
+          uvx --from workers-py==1.17.10 pywrangler deploy --env pruebas
+          node comprobar-despliegue.mjs https://maf-pruebas.cardonaloaizasebastian112.workers.dev
+
+      - name: Migrar y publicar producción
+        working-directory: backend/cloudflare
+        run: |
+          uvx --from workers-py==1.17.10 pywrangler d1 migrations apply FUENTES --remote
+          uvx --from workers-py==1.17.10 pywrangler deploy
+          node comprobar-despliegue.mjs https://maf.cardonaloaizasebastian112.workers.dev
+
+      - name: Avisar de un fallo del despliegue
+        if: failure()
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          titulo="MAF: falló el despliegue ${GITHUB_SHA:0:12}"
+          existentes=$(gh issue list --state all --search "\"$titulo\" in:title" --json title --jq "map(select(.title == \"$titulo\")) | length")
+          if [ "$existentes" -eq 0 ]; then
+            gh issue create --title "$titulo" --body "Se detuvo el despliegue automático. Revisar https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID y decidir una reversión supervisada si producción fue afectada."
+          fi
+          echo "::error::El despliegue se detuvo. Revisar la ejecución y decidir una reversión supervisada."

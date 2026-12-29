@@ -132,6 +132,7 @@ def test_worker_reutiliza_cache_en_d1(worker, base_d1):
     assert primera.status_code == repetida.status_code == 200
     assert primera.json() == repetida.json()
     assert llamadas == [enlace]
+    assert base_d1.conn.execute("SELECT consultas FROM uso_perplexity").fetchone() == (1,)
     assert cupos["192.0.2.3"] == 2
     assert base_d1.conn.execute("SELECT apariciones FROM fuentes WHERE dominio = 'medio-nuevo.cl'").fetchone() == (1,)
 
@@ -161,8 +162,65 @@ def test_worker_guarda_resultado_de_medium_en_d1(worker, base_d1, monkeypatch):
     assert primera.json()["veredicto"] == "Respaldada"
     assert primera.json()["resumen"] == "medium"
     assert llamadas == ["low", "medium"]
+    assert base_d1.conn.execute("SELECT consultas FROM uso_perplexity").fetchone() == (2,)
     assert cupos["192.0.2.3"] == 2
     assert base_d1.conn.execute("SELECT apariciones FROM fuentes WHERE dominio = 'medio-nuevo.cl'").fetchone() == (1,)
+
+
+def test_worker_historial_reutiliza_actualiza_y_aprende_una_vez(worker, base_d1):
+    cliente, _, llamadas = worker
+    cabeceras = {"CF-Connecting-IP": "192.0.2.3"}
+    enlace = {"url": "https://noticia.cl/historial", "historial": "true"}
+
+    primera = cliente.post("/api/verificar", data=enlace, headers=cabeceras)
+    repetida = cliente.post("/api/verificar", data=enlace, headers=cabeceras)
+    assert primera.status_code == repetida.status_code == 200
+    assert primera.json() == repetida.json()
+    assert primera.json()["revision"]
+    assert primera.json()["fecha_analisis"]
+    assert len(llamadas) == 1
+
+    actualizada = cliente.post(
+        "/api/verificar", data={**enlace, "revision": primera.json()["revision"]}, headers=cabeceras,
+    )
+    assert actualizada.status_code == 200
+    assert actualizada.json()["revision"] != primera.json()["revision"]
+    assert len(llamadas) == 2
+    assert cliente.post("/api/verificar", data=enlace, headers=cabeceras).json() == actualizada.json()
+    assert len(llamadas) == 2
+    assert base_d1.conn.execute("SELECT aporto FROM verificaciones_web").fetchone() == (1,)
+    assert base_d1.conn.execute("SELECT consultas FROM uso_perplexity").fetchone() == (2,)
+    assert base_d1.conn.execute("SELECT apariciones FROM fuentes WHERE dominio = 'medio-nuevo.cl'").fetchone() == (1,)
+
+
+def test_worker_conserva_historial_si_falla_actualizacion(worker, monkeypatch):
+    cliente, _, llamadas = worker
+    cabeceras = {"CF-Connecting-IP": "192.0.2.4"}
+    enlace = {"url": "https://noticia.cl/fallo", "historial": "true"}
+    anterior = cliente.post("/api/verificar", data=enlace, headers=cabeceras).json()
+
+    async def falla(clave, **datos):
+        raise verificador.ErrorVerificacion("Fallo simulado")
+
+    monkeypatch.setattr(nube, "verificar", falla)
+    respuesta = cliente.post(
+        "/api/verificar", data={**enlace, "revision": anterior["revision"]}, headers=cabeceras,
+    )
+    assert respuesta.status_code == 502
+    assert cliente.post("/api/verificar", data=enlace, headers=cabeceras).json() == anterior
+    assert len(llamadas) == 1
+
+
+def test_worker_no_aprende_si_vence_la_reserva_web(base_d1):
+    _, reserva = asyncio.run(nube.buscar_web_o_reservar(base_d1, "https://noticia.cl/vence", ""))
+    with base_d1.conn:
+        base_d1.conn.execute("UPDATE cache_verificaciones SET vence = 0 WHERE clave = ?", (reserva.clave,))
+    resultado = {"consenso": 1.0}
+    votos = [{"dominio": "chequeado.com", "puntaje": 0.9, "postura": "respalda"}]
+
+    assert asyncio.run(nube.publicar_web(base_d1, reserva, resultado, votos)) is None
+    assert base_d1.conn.execute("SELECT COUNT(*) FROM verificaciones_web").fetchone() == (0,)
+    assert base_d1.conn.execute("SELECT apariciones FROM fuentes WHERE dominio = 'chequeado.com'").fetchone() == (0,)
 
 
 def test_migracion_d1_conserva_la_semilla_local():

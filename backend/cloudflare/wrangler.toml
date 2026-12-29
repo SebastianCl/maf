@@ -2,14 +2,16 @@ name = "maf"
 main = ".wrangler/codigo/worker.py"
 compatibility_date = "2026-12-21"
 compatibility_flags = ["python_workers"]
+workers_dev = true
 
 [build]
 command = "node preparar-worker.mjs"
 watch_dir = ["../maf", "worker.py", "preparar-worker.mjs"]
 
 [assets]
-directory = "../../frontend/servido"
+directory = "../../aplicacion/dist"
 run_worker_first = ["/api/*"]
+not_found_handling = "single-page-application"
 
 [observability]
 enabled = true
@@ -20,9 +22,30 @@ enabled = true
 [[d1_databases]]
 binding = "FUENTES"
 database_name = "maf-fuentes"
+database_id = "4b881852-f06d-4628-976e-a06a55d1ac25"
 migrations_dir = "../migraciones"
 
 [[ratelimits]]
 name = "LIMITE_VERIFICACIONES"
 namespace_id = "1001"
+simple = { limit = 5, period = 60 }
+
+[env.pruebas]
+name = "maf-pruebas"
+workers_dev = true
+
+[env.pruebas.assets]
+directory = "../../aplicacion/dist"
+run_worker_first = ["/api/*"]
+not_found_handling = "single-page-application"
+
+[[env.pruebas.d1_databases]]
+binding = "FUENTES"
+database_name = "maf-fuentes-pruebas"
+database_id = "1801fe95-5716-4a3f-b97a-30ca663b6b9c"
+migrations_dir = "../migraciones"
+
+[[env.pruebas.ratelimits]]
+name = "LIMITE_VERIFICACIONES"
+namespace_id = "1002"
 simple = { limit = 5, period = 60 }

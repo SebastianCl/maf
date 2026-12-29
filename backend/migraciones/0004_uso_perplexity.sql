@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS uso_perplexity (
+    dia TEXT PRIMARY KEY,
+    consultas INTEGER NOT NULL DEFAULT 0
+);

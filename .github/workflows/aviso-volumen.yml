@@ -1,0 +1,52 @@
+name: Aviso de uso de Perplexity
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: e42a39a1ee2a5b17aaecc0e154a0d341
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+          cache: npm
+          cache-dependency-path: backend/cloudflare/package-lock.json
+
+      - name: Revisar las consultas de hoy y ayer
+        working-directory: backend/cloudflare
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          npm ci
+          node comprobar-volumen.mjs > "$RUNNER_TEMP/volumen.txt"
+          cat "$RUNNER_TEMP/volumen.txt"
+
+      - name: Abrir un aviso por día al superar 100 consultas
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          while read -r dia consultas; do
+            [ -n "$dia" ] || continue
+            titulo="MAF: más de 100 consultas a Perplexity el $dia"
+            existentes=$(gh issue list --state all --search "\"$titulo\" in:title" --json title --jq "map(select(.title == \"$titulo\")) | length")
+            if [ "$existentes" -eq 0 ]; then
+              gh issue create --title "$titulo" --body "Producción registró $consultas intentos de consulta a Perplexity el $dia (UTC). Revisar el uso y los registros del Worker maf. El aviso se genera una vez por día."
+            fi
+          done < "$RUNNER_TEMP/volumen.txt"

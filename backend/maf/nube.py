@@ -1,7 +1,11 @@
 """Servicios de Cloudflare que usa MAF cuando corre en un Worker."""
+import asyncio
 import json
+import time
+from datetime import datetime, timezone
+from uuid import uuid4
 
-from maf import fuentes, verificador
+from maf import cache_verificaciones as cache, fuentes, verificador
 
 
 async def admite(limite, ip):
@@ -38,6 +42,80 @@ async def guardar_resultado(db, cambios):
 async def ranking(db):
     filas = await db.prepare(fuentes.CONSULTA_RANKING).bind(50).raw()
     return fuentes.formatear_ranking(filas)
+
+
+async def registrar_consulta(db):
+    """Cuenta intentos de salida para detectar un volumen inesperado."""
+    dia = datetime.now(timezone.utc).date().isoformat()
+    await db.prepare(
+        "INSERT INTO uso_perplexity (dia, consultas) VALUES (?, 1) "
+        "ON CONFLICT(dia) DO UPDATE SET consultas = consultas + 1"
+    ).bind(dia).raw()
+
+
+def fecha_analisis(segundos):
+    return datetime.fromtimestamp(segundos, timezone.utc).isoformat()
+
+
+async def buscar_web_o_reservar(db, url, revision):
+    """Coordina D1 sin mantener una transacción abierta durante la consulta externa."""
+    clave = "web:" + cache.clave_de(url)
+    clave_anterior = cache.clave_de(url)
+    for espera in cache.ESPERAS:
+        if espera:
+            await asyncio.sleep(espera)
+        ahora = int(time.time())
+        filas = await db.prepare("SELECT respuesta FROM verificaciones_web WHERE clave = ?").bind(clave).raw()
+        if filas:
+            guardado = json.loads(filas[0][0])
+            if not revision or guardado["revision"] != revision:
+                return guardado, None
+        elif not revision:
+            anterior = await db.prepare(
+                "SELECT respuesta, vence FROM cache_verificaciones WHERE clave = ? AND vence > ?"
+            ).bind(clave_anterior, ahora).raw()
+            if anterior and anterior[0][0]:
+                respuesta, vence = anterior[0]
+                return {**json.loads(respuesta), "revision": f"anterior-{vence}",
+                        "fecha_analisis": fecha_analisis(vence - cache.VIGENCIA_SEGUNDOS)}, None
+
+        token = uuid4().hex
+        reserva = await db.prepare(cache.RESERVAR).bind(
+            clave, token, ahora + cache.RESERVA_SEGUNDOS, ahora,
+        ).raw()
+        if reserva:
+            return None, cache.Reserva(clave, token)
+    return None, None
+
+
+async def publicar_web(db, reserva, resultado, votos):
+    ahora = time.time()
+    activa = await db.prepare(
+        "SELECT 1 FROM cache_verificaciones WHERE clave = ? AND token = ? AND vence > ?"
+    ).bind(reserva.clave, reserva.token, ahora).raw()
+    if not activa:
+        return None
+
+    filas = await db.prepare("SELECT aporto FROM verificaciones_web WHERE clave = ?").bind(reserva.clave).raw()
+    aporto = bool(filas and filas[0][0])
+    publicado = {**resultado, "revision": reserva.token, "fecha_analisis": fecha_analisis(ahora)}
+    cambios = [("DELETE FROM cache_verificaciones WHERE clave = ? AND token = ? AND vence <= ?",
+                (reserva.clave, reserva.token, ahora))]
+    if votos and not aporto:
+        signo = 1 if resultado["consenso"] > 0 else -1
+        cambios.extend(fuentes.cambios_aprendizaje(votos, signo, reserva))
+    cambios.append((
+        "INSERT INTO verificaciones_web (clave, respuesta, aporto) "
+        "SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM cache_verificaciones WHERE clave = ? AND token = ?) "
+        "ON CONFLICT(clave) DO UPDATE SET respuesta = excluded.respuesta, aporto = excluded.aporto "
+        "WHERE EXISTS (SELECT 1 FROM cache_verificaciones WHERE clave = ? AND token = ?)",
+        (reserva.clave, json.dumps(publicado), int(aporto or bool(votos)),
+         reserva.clave, reserva.token, reserva.clave, reserva.token),
+    ))
+    cambios.append((cache.LIBERAR, (reserva.clave, reserva.token)))
+    await db.batch([db.prepare(sql).bind(*parametros) for sql, parametros in cambios])
+    filas = await db.prepare("SELECT respuesta FROM verificaciones_web WHERE clave = ?").bind(reserva.clave).raw()
+    return publicado if filas and json.loads(filas[0][0])["revision"] == reserva.token else None
 
 
 async def verificar(clave, url=None, imagen=None, mime=None, *, esfuerzo=verificador.ESFUERZO, afirmacion=None):
