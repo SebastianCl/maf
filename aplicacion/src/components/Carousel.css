@@ -118,6 +118,8 @@
   aspect-ratio: 476/340;
   max-width: 476px;
   margin: auto;
+  /* El anillo se escala tras medir el contenedor; recorta su tamaño base mientras llega esa medida. */
+  overflow: clip;
   container-type: inline-size;
 }
 .car {
