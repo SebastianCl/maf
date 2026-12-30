@@ -6,6 +6,9 @@ maf.db-journal
 maf.db-shm
 maf.db-wal
 .venv/
+.maf-sombra/
+.ruff_cache/
+.mypy_cache/
 .venv-workers/
 __pycache__/
 .pytest_cache/

@@ -195,12 +195,22 @@ footer a {
   height: 22px;
 }
 footer {
+  position: relative;
   justify-content: space-between;
-  border-top: 1px solid var(--rule);
   padding: 26px 0 44px;
   gap: 14px;
   font-size: 0.9rem;
   color: var(--muted);
+}
+footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: 9px;
+  transform: translateX(-50%);
+  background: url("../assets/cenefa.svg") center / auto 100% repeat-x;
 }
 footer a {
   gap: 6px;
